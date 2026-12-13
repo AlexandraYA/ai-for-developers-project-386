@@ -23,7 +23,8 @@
 
 - Всё ставится через mise. Версии: Node 24, Go latest, Yarn 4.19.0 (зафиксирован в `frontend/package.json` через `packageManager`), pitchfork 2.38.0.
 - Yarn 4 работает в режиме `nodeLinker: node-modules` (см. `frontend/.yarnrc.yml`). Не переключайте на PnP: без него ломается TypeScript (`vite/client`, `node`).
-- На этой машине в PATH стоит системная Go 1.26.5 (`C:\Program Files\Go`), а `GOROOT` от mise — 1.27.5. Без `mise exec --` сборка Go падает с `version "go1.27.5" does not match go tool version "go1.26.5"`. Поэтому все Go-команды в задачах, хуках и daemons вызываются как `mise exec -- go ...`.
+- Go берётся из mise. Раньше системная Go 1.26.5 (`C:\Program Files\Go\bin`) стояла в PATH, и сборка падала с `version "go1.27.5" does not match go tool version "go1.26.5"`. Путь удалён из PATH. Если ошибка снова появится, проверьте `(Get-Command go).Source`. Go-команды в задачах и хуках всё равно вызываются через `mise exec -- ...`.
+- Сессия, открытая до изменения PATH, может сохранить старый PATH. Тогда задачи падают так же. Перезапустите терминал.
 - Используйте `yarn` из mise, а не `corepack yarn`.
 
 ## Daemons (pitchfork)
