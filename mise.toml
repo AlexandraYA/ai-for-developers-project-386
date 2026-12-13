@@ -1,7 +1,19 @@
+[settings]
+experimental = true
+
+[daemons.backend]
+run = "mise exec -- go -C backend run ."
+ready_port = 8080
+
+[daemons.frontend]
+run = "yarn --cwd frontend dev"
+ready_port = 5173
+
 [tools]
 actionlint = "latest"
 go = "latest"
 hk = "latest"
 node = "24"
+pitchfork = "2.38.0"
 pkl = "latest"
 yarn = "latest"
