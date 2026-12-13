@@ -45,3 +45,17 @@
 - Работа ведётся в ветке `setcarcas`. Ветка пока не запушена.
 - Коммиты оформляются по Conventional Commits: `type(scope): description`, например `feat(backend): add booking endpoint`, `chore(mise): pin pitchfork`.
 - Каждый push в любую ветку запускает `hexlet-check` (`on.push`), он проверяет проект по секрету `HEXLET_ID`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues tracked in GitHub (`AlexandraYA/ai-for-developers-project-386`), via `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Standard labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
