@@ -1,4 +1,7 @@
 [tools]
+actionlint = "latest"
 go = "latest"
+hk = "latest"
 node = "24"
+pkl = "latest"
 yarn = "latest"

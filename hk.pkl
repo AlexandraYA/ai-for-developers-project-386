@@ -1,0 +1,24 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+// Using a coding agent? See https://hk.jdx.dev/agents
+
+local linters = new Mapping {
+    ["actionlint"] = Builtins.actionlint
+    ["go_fmt"] = new Step {
+        check = "mise exec -- pwsh -NoProfile -Command \"if (gofmt -s -l backend) { exit 1 }\""
+    }
+    ["go_vet"] = new Step {
+        dir = "backend"
+        check = "mise exec -- go vet ./..."
+    }
+    ["tsc"] = new Step {
+        dir = "frontend"
+        check = "mise exec -- yarn tsc -b"
+    }
+    ["oxlint"] = new Step {
+        dir = "frontend"
+        check = "mise exec -- yarn oxlint --deny-warnings ."
+    }
+}
+
+steps = linters
