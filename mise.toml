@@ -9,6 +9,25 @@ ready_port = 8080
 run = "yarn --cwd frontend dev"
 ready_port = 5173
 
+[tasks.lint]
+description = "Lint frontend and check Go formatting and vet"
+run = [
+    "yarn --cwd frontend oxlint --deny-warnings .",
+    "mise exec -- go -C backend vet ./...",
+]
+
+[tasks.typecheck]
+description = "Type-check the frontend"
+run = "yarn --cwd frontend tsc -b"
+
+[tasks.smoke]
+description = "Smoke-test the backend HTTP endpoints"
+run = "mise exec -- go -C backend test ./..."
+
+[tasks.check]
+description = "Run lint, type check and smoke tests"
+depends = ["lint", "typecheck", "smoke"]
+
 [tools]
 actionlint = "latest"
 go = "latest"
