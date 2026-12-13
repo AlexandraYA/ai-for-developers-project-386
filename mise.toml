@@ -6,19 +6,19 @@ run = "mise exec -- go -C backend run ."
 ready_port = 8080
 
 [daemons.frontend]
-run = "yarn --cwd frontend dev"
+run = "cd frontend && mise exec -- yarn dev"
 ready_port = 5173
 
 [tasks.lint]
 description = "Lint frontend and check Go formatting and vet"
 run = [
-    "yarn --cwd frontend oxlint --deny-warnings .",
+    "cd frontend && mise exec -- yarn oxlint --deny-warnings .",
     "mise exec -- go -C backend vet ./...",
 ]
 
 [tasks.typecheck]
 description = "Type-check the frontend"
-run = "yarn --cwd frontend tsc -b"
+run = "cd frontend && mise exec -- yarn tsc -b"
 
 [tasks.smoke]
 description = "Smoke-test the backend HTTP endpoints"
