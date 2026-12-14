@@ -25,9 +25,13 @@ run = "cd frontend && mise exec -- yarn tsc -b"
 description = "Smoke-test the backend HTTP endpoints"
 run = "mise exec -- go -C backend test ./..."
 
+[tasks.test]
+description = "Run frontend unit tests"
+run = "cd frontend && mise exec -- yarn test"
+
 [tasks.check]
-description = "Run lint, type check and smoke tests"
-depends = ["lint", "typecheck", "smoke"]
+description = "Run lint, type check, frontend tests and smoke tests"
+depends = ["lint", "typecheck", "test", "smoke"]
 
 [tools]
 actionlint = "latest"

@@ -17,7 +17,8 @@
 - Frontend: из `frontend/` командами `mise exec -- yarn <script>` (`dev`, `build`, `lint`, `preview`). Из корня `yarn` запускает Yarn 1.22 (в корне нет `packageManager`), поэтому не используйте `yarn --cwd frontend`.
 - Установка зависимостей и изменение `yarn.lock`: только из `frontend/` через Yarn 4 (`cd frontend; mise exec -- yarn install`). Из корня `yarn --cwd frontend install` запускает Yarn 1 и переписывает lockfile в формат v1, теряя запись workspace.
 - При установке Yarn 4.19 дописывает в `frontend/.yarnrc.yml` `approvedGitRepositories: "**"`, `enableScripts: true`, `npmMinimalAgeGate: 0`. Эти строки не нужны: откатывайте файл (`git checkout -- frontend/.yarnrc.yml`) перед коммитом.
-- Фронтенд-тестов нет; дымовой тест только у бэкенда (`backend/smoke_test.go`).
+- Фронтенд-тесты: `mise run test` (vitest + Testing Library, окружение jsdom, см. `frontend/vite.config.ts`). Тесты рендерят `App` внутри `MantineProvider`, как в `main.tsx`.
+- Дымовой тест бэкенда: `backend/smoke_test.go`.
 
 ## Инструменты и окружение
 
