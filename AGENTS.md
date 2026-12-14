@@ -43,7 +43,7 @@
 
 ## Ветка и коммиты
 
-- Работа ведётся в ветке `setcarcas`. Ветка пока не запушена.
+- Работа ведётся в ветке `main`.
 - Коммиты оформляются по Conventional Commits: `type(scope): description`, например `feat(backend): add booking endpoint`, `chore(mise): pin pitchfork`.
 - Каждый push в любую ветку запускает `hexlet-check` (`on.push`), он проверяет проект по секрету `HEXLET_ID`.
 
