@@ -19,6 +19,7 @@
 - При установке Yarn 4.19 дописывает в `frontend/.yarnrc.yml` `approvedGitRepositories: "**"`, `enableScripts: true`, `npmMinimalAgeGate: 0`. Эти строки не нужны: откатывайте файл (`git checkout -- frontend/.yarnrc.yml`) перед коммитом.
 - Фронтенд-тесты: `mise run test` (vitest + Testing Library, окружение jsdom, см. `frontend/vite.config.ts`). Тесты рендерят `App` внутри `MantineProvider`, как в `main.tsx`.
 - Дымовой тест бэкенда: `backend/smoke_test.go`.
+- Контракт API: `contract/main.tsp` (TypeSpec). После правки запустите `mise run contract:generate` и закоммитьте сгенерированный код (`contract/tsp-output`, `backend/api`, `frontend/src/api`). `mise run check` включает `contract-check`, который падает при расхождении.
 
 ## Инструменты и окружение
 

@@ -11,6 +11,7 @@ ready_port = 5173
 
 [tasks.lint]
 description = "Lint frontend and check Go formatting and vet"
+wait_for = ["contract-check"]
 run = [
     "cd frontend && mise exec -- yarn oxlint --deny-warnings .",
     "mise exec -- go -C backend vet ./...",
@@ -19,19 +20,34 @@ run = [
 
 [tasks.typecheck]
 description = "Type-check the frontend"
+wait_for = ["contract-check"]
 run = "cd frontend && mise exec -- yarn tsc -b"
 
 [tasks.smoke]
 description = "Smoke-test the backend HTTP endpoints"
+wait_for = ["contract-check"]
 run = "mise exec -- go -C backend test ./..."
 
 [tasks.test]
 description = "Run frontend unit tests"
+wait_for = ["contract-check"]
 run = "cd frontend && mise exec -- yarn test"
 
+[tasks."contract:generate"]
+description = "Compile the TypeSpec contract and regenerate OpenAPI, backend and frontend code"
+run = [
+    "cd frontend && mise exec -- yarn tsp compile ../contract/main.tsp --config ../contract/tspconfig.yaml",
+    "mise exec -- go -C backend generate ./...",
+    "cd frontend && openapi-typescript ../contract/tsp-output/@typespec/openapi3/openapi.yaml -o src/api/schema.gen.ts",
+]
+
+[tasks.contract-check]
+description = "Fail if regenerating the contract changes the committed generated code"
+run = "pwsh -NoProfile -File scripts/contract-check.ps1"
+
 [tasks.check]
-description = "Run lint, type check, frontend tests and smoke tests"
-depends = ["lint", "typecheck", "test", "smoke"]
+description = "Run lint, type check, frontend tests, smoke tests and contract drift check"
+depends = ["lint", "typecheck", "test", "smoke", "contract-check"]
 
 [tools]
 actionlint = "latest"
@@ -40,6 +56,7 @@ go = "latest"
 golangci-lint = "latest"
 hk = "latest"
 node = "24"
+"npm:openapi-typescript" = "7.13.0"
 pitchfork = "2.38.0"
 pkl = "latest"
 yarn = "latest"
