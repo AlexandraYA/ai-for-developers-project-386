@@ -44,7 +44,8 @@
 ## Ветка и коммиты
 
 - Работа ведётся в ветке `main`.
-- Коммиты оформляются по Conventional Commits: `type(scope): description`, например `feat(backend): add booking endpoint`, `chore(mise): pin pitchfork`.
+- Коммиты оформляются по Conventional Commits: `type(scope): description` (scope необязателен), например `feat(backend): add booking endpoint`, `chore(mise): pin pitchfork`.
+- Коммит реализации, который закрывает тикет, ссылается на его номер в конце заголовка, например `feat: запись на свободный слот (#19)`.
 - Каждый push в любую ветку запускает `hexlet-check` (`on.push`), он проверяет проект по секрету `HEXLET_ID`.
 
 ## Agent skills
