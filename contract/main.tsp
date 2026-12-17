@@ -41,6 +41,26 @@ model EventType {
   ...EventTypeInput;
 }
 
+model BookingInput {
+  @format("uuid")
+  eventTypeId: string;
+
+  startTime: offsetDateTime;
+
+  @minLength(1)
+  @maxLength(250)
+  name: string;
+
+  email: string;
+}
+
+model Booking {
+  @format("uuid")
+  id: string;
+
+  ...BookingInput;
+}
+
 model Slot {
   startTime: offsetDateTime;
   endTime: offsetDateTime;
@@ -102,5 +122,21 @@ op createEventType(
   @body body: ApiError;
 } | {
   @statusCode statusCode: 401;
+  @body body: ApiError;
+};
+
+@route("/api/bookings")
+@post
+op createBooking(@body body: BookingInput): {
+  @statusCode statusCode: 201;
+  @body body: Booking;
+} | {
+  @statusCode statusCode: 400;
+  @body body: ApiError;
+} | {
+  @statusCode statusCode: 409;
+  @body body: ApiError;
+} | {
+  @statusCode statusCode: 429;
   @body body: ApiError;
 };
