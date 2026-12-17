@@ -1,7 +1,17 @@
 import { Button, Paper } from '@mantine/core'
+import { useEffect, useState } from 'react'
 import './App.css'
+import OwnerPage from './OwnerPage'
 
 function App() {
+  const [hash, setHash] = useState(window.location.hash)
+
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
   return (
     <div className="page">
       <header className="header">
@@ -17,12 +27,12 @@ function App() {
           </div>
           <nav className="nav">
             <a href="#book">Записаться</a>
-            <a href="#upcoming">Предстоящие события</a>
+            <a href="#owner">Предстоящие события</a>
           </nav>
         </div>
       </header>
 
-      <main className="wrap hero">
+      {hash === '#owner' ? <OwnerPage /> : <main className="wrap hero">
         <section>
           <span className="eyebrow">Быстрая запись на звонок</span>
           <h1 className="title">Calendar</h1>
@@ -53,7 +63,7 @@ function App() {
             <li>• Просмотр предстоящих событий в отдельном разделе.</li>
           </ul>
         </Paper>
-      </main>
+      </main>}
     </div>
   )
 }
