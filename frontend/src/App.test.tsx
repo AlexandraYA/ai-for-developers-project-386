@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -61,6 +61,37 @@ describe('стартовая страница', () => {
     renderApp()
 
     expect(screen.queryByRole('button', { name: 'Записаться' })).not.toBeNull()
+  })
+})
+
+describe('запись на слот', () => {
+  afterEach(() => {
+    window.location.hash = ''
+  })
+
+  it('кнопка «Записаться» в hero открывает список типов событий', async () => {
+    mockEventTypes([])
+    renderApp()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Записаться' }))
+
+    expect(await screen.findByRole('heading', { name: 'Выберите тип события' })).not.toBeNull()
+  })
+
+  it('кнопка «Выбрать» у типа открывает выбор даты и слота', async () => {
+    mockEventTypes([
+      {
+        id: '3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60',
+        title: 'Консультация',
+        duration: 30,
+        description: '',
+      },
+    ])
+    renderApp()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Выбрать' }))
+
+    expect(await screen.findByRole('heading', { name: 'Выберите дату' })).not.toBeNull()
   })
 })
 

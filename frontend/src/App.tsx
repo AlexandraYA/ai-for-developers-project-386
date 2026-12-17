@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import OwnerPage from './OwnerPage'
 import { EventTypeList } from './EventTypeList'
+import { SlotPicker } from './SlotPicker'
+
+const BOOK_PREFIX = '#book/'
 
 function App() {
   const [hash, setHash] = useState(window.location.hash)
@@ -12,6 +15,8 @@ function App() {
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
+
+  const bookingTypeId = hash.startsWith(BOOK_PREFIX) ? hash.slice(BOOK_PREFIX.length) : null
 
   return (
     <div className="page">
@@ -47,6 +52,9 @@ function App() {
             color="orange"
             size="lg"
             radius="md"
+            onClick={() => {
+              window.location.hash = 'book'
+            }}
             rightSection={
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M5 12h14M13 6l6 6-6 6" />
@@ -68,8 +76,14 @@ function App() {
       </main>
 
       <section id="book" className="wrap">
-        <h2>Выберите тип события</h2>
-        <EventTypeList />
+        {bookingTypeId ? (
+          <SlotPicker key={bookingTypeId} eventTypeId={bookingTypeId} />
+        ) : (
+          <>
+            <h2>Выберите тип события</h2>
+            <EventTypeList />
+          </>
+        )}
       </section>
       </>}
     </div>

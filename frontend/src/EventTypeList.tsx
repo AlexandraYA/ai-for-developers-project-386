@@ -1,4 +1,4 @@
-import { Paper, Stack, Text } from '@mantine/core'
+import { Button, Paper, Stack, Text } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { api } from './api/client'
 import type { components } from './api/schema.gen'
@@ -51,6 +51,15 @@ export function EventTypeList() {
           <Text c="dimmed" size="sm">
             {eventType.duration} мин
           </Text>
+          <Button
+            mt="sm"
+            color="orange"
+            onClick={() => {
+              window.location.hash = `book/${eventType.id}`
+            }}
+          >
+            Выбрать
+          </Button>
         </Paper>
       ))}
     </Stack>
