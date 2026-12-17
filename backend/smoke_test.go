@@ -8,7 +8,7 @@ import (
 )
 
 func TestHealthSmoke(t *testing.T) {
-	srv := httptest.NewServer(newMux())
+	srv := httptest.NewServer(newMux(testOwner))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/api/health")
@@ -37,7 +37,7 @@ func TestHealthSmoke(t *testing.T) {
 }
 
 func TestUnknownRouteNotFound(t *testing.T) {
-	srv := httptest.NewServer(newMux())
+	srv := httptest.NewServer(newMux(testOwner))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/api/unknown")
