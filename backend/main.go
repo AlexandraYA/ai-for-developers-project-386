@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -203,6 +204,29 @@ func (s *server) CreateBooking(_ context.Context, req api.CreateBookingRequestOb
 		EventTypeId: created.eventTypeID,
 		StartTime:   created.start,
 	}, nil
+}
+
+func (s *server) ListBookings(_ context.Context, req api.ListBookingsRequestObject) (api.ListBookingsResponseObject, error) {
+	if !s.authorized(req.Params.Authorization) {
+		return api.ListBookings401JSONResponse{Message: "Войдите как владелец, чтобы увидеть брони"}, nil
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list := make(api.ListBookings200JSONResponse, 0, len(s.bookings))
+	for _, b := range s.bookings {
+		list = append(list, api.Booking{
+			Id:          b.id,
+			Name:        b.name,
+			Email:       b.email,
+			EventTypeId: b.eventTypeID,
+			StartTime:   b.start,
+		})
+	}
+	sort.SliceStable(list, func(i, j int) bool {
+		return list[i].StartTime.Before(list[j].StartTime)
+	})
+	return list, nil
 }
 
 func checkSlotTime(start time.Time, step int, now time.Time) string {

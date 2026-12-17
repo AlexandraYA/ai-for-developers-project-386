@@ -126,6 +126,16 @@ op createEventType(
 };
 
 @route("/api/bookings")
+@get
+op listBookings(@header authorization?: string): {
+  @statusCode statusCode: 200;
+  @body body: Booking[];
+} | {
+  @statusCode statusCode: 401;
+  @body body: ApiError;
+};
+
+@route("/api/bookings")
 @post
 op createBooking(@body body: BookingInput): {
   @statusCode statusCode: 201;
