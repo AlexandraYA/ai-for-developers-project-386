@@ -1,0 +1,6 @@
+.git
+*.exe
+*.test
+*_test.go
+smoke_test.go
+tmp
