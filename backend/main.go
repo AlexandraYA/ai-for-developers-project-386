@@ -8,14 +8,24 @@ import (
 	"ai-for-developers-project-386/backend/api"
 )
 
-type server struct{}
+type server struct {
+	eventTypes []api.EventType
+}
 
 func (server) GetHealth(_ context.Context, _ api.GetHealthRequestObject) (api.GetHealthResponseObject, error) {
 	return api.GetHealth200JSONResponse{Status: api.Ok}, nil
 }
 
+func (s server) ListEventTypes(_ context.Context, _ api.ListEventTypesRequestObject) (api.ListEventTypesResponseObject, error) {
+	return api.ListEventTypes200JSONResponse(append([]api.EventType{}, s.eventTypes...)), nil
+}
+
 func newMux() http.Handler {
-	return api.Handler(api.NewStrictHandler(server{}, nil))
+	return newMuxWith(nil)
+}
+
+func newMuxWith(eventTypes []api.EventType) http.Handler {
+	return api.Handler(api.NewStrictHandler(server{eventTypes: eventTypes}, nil))
 }
 
 func main() {

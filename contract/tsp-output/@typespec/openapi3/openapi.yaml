@@ -4,6 +4,19 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /api/event-types:
+    get:
+      operationId: listEventTypes
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventType'
   /api/health:
     get:
       operationId: getHealth
@@ -17,6 +30,29 @@ paths:
                 $ref: '#/components/schemas/Health'
 components:
   schemas:
+    EventType:
+      type: object
+      required:
+        - id
+        - title
+        - duration
+        - description
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        duration:
+          type: number
+          enum:
+            - 15
+            - 30
+            - 45
+            - 60
+            - 120
+        description:
+          type: string
     Health:
       type: object
       required:
