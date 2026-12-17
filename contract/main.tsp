@@ -1,5 +1,3 @@
-import "../frontend/node_modules/@typespec/http";
-
 using TypeSpec.Http;
 
 @service(#{ title: "Календарь звонков" })

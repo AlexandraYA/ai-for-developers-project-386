@@ -36,7 +36,7 @@ run = "cd frontend && mise exec -- yarn test"
 [tasks."contract:generate"]
 description = "Compile the TypeSpec contract and regenerate OpenAPI, backend and frontend code"
 run = [
-    "cd frontend && mise exec -- yarn tsp compile ../contract/main.tsp --config ../contract/tspconfig.yaml",
+    "cd frontend && mise exec -- yarn tsp compile ../contract/main.tsp --import \"{{config_root}}/frontend/node_modules/@typespec/http\" --emit \"{{config_root}}/frontend/node_modules/@typespec/openapi3\" --output-dir ../contract/tsp-output",
     "mise exec -- go -C backend generate ./...",
     "cd frontend && openapi-typescript ../contract/tsp-output/@typespec/openapi3/openapi.yaml -o src/api/schema.gen.ts",
 ]
