@@ -1,5 +1,6 @@
 import { Button, Paper } from '@mantine/core'
 import './App.css'
+import { EventTypeList } from './EventTypeList'
 
 function App() {
   return (
@@ -54,6 +55,11 @@ function App() {
           </ul>
         </Paper>
       </main>
+
+      <section id="book" className="wrap">
+        <h2>Выберите тип события</h2>
+        <EventTypeList />
+      </section>
     </div>
   )
 }
