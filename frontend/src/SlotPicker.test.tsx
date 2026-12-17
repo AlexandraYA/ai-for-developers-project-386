@@ -37,10 +37,10 @@ function mockApi(daySlots: DaySlots | 'fail') {
   }) as never)
 }
 
-function renderSlotPicker() {
+function renderSlotPicker(onContinue = vi.fn()) {
   return render(
     <MantineProvider>
-      <SlotPicker eventTypeId={consultation.id} />
+      <SlotPicker eventTypeId={consultation.id} onContinue={onContinue} />
     </MantineProvider>,
   )
 }
@@ -121,6 +121,18 @@ describe('выбор слота', () => {
     fireEvent.click(screen.getByRole('button', { name: '09:00' }))
 
     expect(isDisabled('Продолжить')).toBe(false)
+  })
+
+  it('«Продолжить» передаёт выбранный слот дальше', async () => {
+    const onContinue = vi.fn()
+    mockApi({ freeCount: 2, slots: [slot(9), slot(10)] })
+    renderSlotPicker(onContinue)
+
+    fireEvent.click(await screen.findByRole('button', { name: /18 дек/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '10:00' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
+
+    expect(onContinue).toHaveBeenCalledWith(slot(10))
   })
 
   it('«Назад» сбрасывает дату и слот и скрывает список', async () => {

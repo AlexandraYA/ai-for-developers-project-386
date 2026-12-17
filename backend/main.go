@@ -5,10 +5,12 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -42,17 +44,25 @@ func (o ownerCredentials) matches(login, password string) bool {
 }
 
 type booking struct {
-	start time.Time
-	end   time.Time
+	id          uuid.UUID
+	eventTypeID uuid.UUID
+	name        string
+	email       string
+	start       time.Time
+	end         time.Time
 }
 
 var bookingZone = time.FixedZone("UTC+3", 3*60*60)
 
 const (
-	bookingDays     = 14
-	gridStartMinute = 9 * 60
-	gridEndMinute   = 18 * 60
+	bookingDays           = 14
+	gridStartMinute       = 9 * 60
+	gridEndMinute         = 18 * 60
+	maxConcurrentRequests = 10
+	slotTakenMessage      = "Выберите другой слот, этот уже занят"
 )
+
+var emailPattern = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 
 type server struct {
 	owner ownerCredentials
@@ -144,6 +154,75 @@ func (s *server) ListEventTypeSlots(_ context.Context, req api.ListEventTypeSlot
 	return api.ListEventTypeSlots200JSONResponse{FreeCount: freeCount, Slots: slots}, nil
 }
 
+func (s *server) CreateBooking(_ context.Context, req api.CreateBookingRequestObject) (api.CreateBookingResponseObject, error) {
+	if req.Body == nil {
+		return api.CreateBooking400JSONResponse{Message: "Некорректное тело запроса"}, nil
+	}
+
+	input := *req.Body
+	name := strings.TrimSpace(input.Name)
+	if name == "" || utf8.RuneCountInString(name) > 250 {
+		return api.CreateBooking400JSONResponse{Message: "Имя обязательно, до 250 символов"}, nil
+	}
+	email := strings.TrimSpace(input.Email)
+	if !emailPattern.MatchString(email) {
+		return api.CreateBooking400JSONResponse{Message: "Email в формате name@example.com"}, nil
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	eventType, ok := s.findEventType(input.EventTypeId)
+	if !ok {
+		return api.CreateBooking400JSONResponse{Message: "Тип события не найден"}, nil
+	}
+
+	now := s.now().In(bookingZone)
+	start := input.StartTime.In(bookingZone)
+	step := int(eventType.Duration)
+	if message := checkSlotTime(start, step, now); message != "" {
+		return api.CreateBooking400JSONResponse{Message: message}, nil
+	}
+	end := start.Add(time.Duration(step) * time.Minute)
+	if overlapsAny(start, end, s.bookings) {
+		return api.CreateBooking409JSONResponse{Message: slotTakenMessage}, nil
+	}
+
+	created := booking{
+		id:          uuid.New(),
+		eventTypeID: eventType.Id,
+		name:        name,
+		email:       email,
+		start:       start,
+		end:         end,
+	}
+	s.bookings = append(s.bookings, created)
+	return api.CreateBooking201JSONResponse{
+		Id:          created.id,
+		Name:        created.name,
+		Email:       created.email,
+		EventTypeId: created.eventTypeID,
+		StartTime:   created.start,
+	}, nil
+}
+
+func checkSlotTime(start time.Time, step int, now time.Time) string {
+	if start.Before(now) {
+		return "Нельзя записаться на прошедшее время"
+	}
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, bookingZone)
+	day := time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, bookingZone)
+	if day.Before(today) || day.After(today.AddDate(0, 0, bookingDays-1)) {
+		return "Дата вне окна записи: от сегодня до 13 дней вперёд"
+	}
+	minute := start.Hour()*60 + start.Minute()
+	onGrid := start.Second() == 0 && start.Nanosecond() == 0 &&
+		minute >= gridStartMinute && (minute-gridStartMinute)%step == 0 && minute+step <= gridEndMinute
+	if !onGrid {
+		return "Время не совпадает с сеткой слотов типа события"
+	}
+	return ""
+}
+
 func (s *server) findEventType(id uuid.UUID) (api.EventType, bool) {
 	for _, eventType := range s.eventTypes {
 		if eventType.Id == id {
@@ -193,11 +272,26 @@ func (s *server) authorized(header *string) bool {
 }
 
 func newMux(owner ownerCredentials) http.Handler {
-	return api.Handler(api.NewStrictHandler(&server{
+	return limitConcurrency(api.Handler(api.NewStrictHandler(&server{
 		owner:  owner,
 		now:    time.Now,
 		tokens: map[string]struct{}{},
-	}, nil))
+	}, nil)), maxConcurrentRequests)
+}
+
+func limitConcurrency(next http.Handler, limit int) http.Handler {
+	slots := make(chan struct{}, limit)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
+			next.ServeHTTP(w, r)
+		default:
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_ = json.NewEncoder(w).Encode(api.ApiError{Message: "Слишком много запросов, попробуйте позже"})
+		}
+	})
 }
 
 func main() {

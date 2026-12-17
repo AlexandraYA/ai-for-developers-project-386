@@ -27,6 +27,41 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Login'
+  /api/bookings:
+    post:
+      operationId: createBooking
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: Client error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
   /api/event-types:
     get:
       operationId: listEventTypes
@@ -121,6 +156,50 @@ components:
         - message
       properties:
         message:
+          type: string
+    Booking:
+      type: object
+      required:
+        - id
+        - eventTypeId
+        - startTime
+        - name
+        - email
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventTypeId:
+          type: string
+          format: uuid
+        startTime:
+          type: string
+          format: date-time
+        name:
+          type: string
+          minLength: 1
+          maxLength: 250
+        email:
+          type: string
+    BookingInput:
+      type: object
+      required:
+        - eventTypeId
+        - startTime
+        - name
+        - email
+      properties:
+        eventTypeId:
+          type: string
+          format: uuid
+        startTime:
+          type: string
+          format: date-time
+        name:
+          type: string
+          minLength: 1
+          maxLength: 250
+        email:
           type: string
     DaySlots:
       type: object
