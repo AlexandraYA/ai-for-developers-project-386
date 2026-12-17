@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -40,12 +41,27 @@ func (o ownerCredentials) matches(login, password string) bool {
 	return loginOK && passwordOK
 }
 
+type booking struct {
+	start time.Time
+	end   time.Time
+}
+
+var bookingZone = time.FixedZone("UTC+3", 3*60*60)
+
+const (
+	bookingDays     = 14
+	gridStartMinute = 9 * 60
+	gridEndMinute   = 18 * 60
+)
+
 type server struct {
 	owner ownerCredentials
+	now   func() time.Time
 
 	mu         sync.Mutex
 	tokens     map[string]struct{}
 	eventTypes []api.EventType
+	bookings   []booking
 }
 
 func (s *server) GetHealth(_ context.Context, _ api.GetHealthRequestObject) (api.GetHealthResponseObject, error) {
@@ -109,6 +125,58 @@ func (s *server) CreateEventType(_ context.Context, req api.CreateEventTypeReque
 	return api.CreateEventType201JSONResponse(created), nil
 }
 
+func (s *server) ListEventTypeSlots(_ context.Context, req api.ListEventTypeSlotsRequestObject) (api.ListEventTypeSlotsResponseObject, error) {
+	now := s.now().In(bookingZone)
+	day, err := time.ParseInLocation(time.DateOnly, req.Params.Date, bookingZone)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, bookingZone)
+	if err != nil || day.Before(today) || day.After(today.AddDate(0, 0, bookingDays-1)) {
+		return api.ListEventTypeSlots400JSONResponse{Message: "Дата в формате ГГГГ-ММ-ДД, от сегодня до 13 дней вперёд"}, nil
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	eventType, ok := s.findEventType(req.Id)
+	if !ok {
+		return api.ListEventTypeSlots400JSONResponse{Message: "Тип события не найден"}, nil
+	}
+
+	slots, freeCount := buildSlots(day, int(eventType.Duration), now, s.bookings)
+	return api.ListEventTypeSlots200JSONResponse{FreeCount: freeCount, Slots: slots}, nil
+}
+
+func (s *server) findEventType(id uuid.UUID) (api.EventType, bool) {
+	for _, eventType := range s.eventTypes {
+		if eventType.Id == id {
+			return eventType, true
+		}
+	}
+	return api.EventType{}, false
+}
+
+func buildSlots(day time.Time, step int, now time.Time, bookings []booking) ([]api.Slot, int32) {
+	var slots []api.Slot
+	var free int32
+	for start := gridStartMinute; start+step <= gridEndMinute; start += step {
+		from := day.Add(time.Duration(start) * time.Minute)
+		to := from.Add(time.Duration(step) * time.Minute)
+		disabled := from.Before(now) || overlapsAny(from, to, bookings)
+		if !disabled {
+			free++
+		}
+		slots = append(slots, api.Slot{StartTime: from, EndTime: to, Disabled: disabled})
+	}
+	return slots, free
+}
+
+func overlapsAny(from, to time.Time, bookings []booking) bool {
+	for _, b := range bookings {
+		if from.Before(b.end) && b.start.Before(to) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *server) authorized(header *string) bool {
 	if header == nil {
 		return false
@@ -127,6 +195,7 @@ func (s *server) authorized(header *string) bool {
 func newMux(owner ownerCredentials) http.Handler {
 	return api.Handler(api.NewStrictHandler(&server{
 		owner:  owner,
+		now:    time.Now,
 		tokens: map[string]struct{}{},
 	}, nil))
 }

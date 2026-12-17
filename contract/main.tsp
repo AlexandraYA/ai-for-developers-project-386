@@ -41,6 +41,17 @@ model EventType {
   ...EventTypeInput;
 }
 
+model Slot {
+  startTime: offsetDateTime;
+  endTime: offsetDateTime;
+  disabled: boolean;
+}
+
+model DaySlots {
+  freeCount: int32;
+  slots: Slot[];
+}
+
 @route("/api/health")
 @get
 op getHealth(): {
@@ -55,6 +66,19 @@ op login(@body body: Login): {
   @body body: Token;
 } | {
   @statusCode statusCode: 401;
+  @body body: ApiError;
+};
+
+@route("/api/event-types/{id}/slots")
+@get
+op listEventTypeSlots(
+  @path @format("uuid") id: string,
+  @query date: string,
+): {
+  @statusCode statusCode: 200;
+  @body body: DaySlots;
+} | {
+  @statusCode statusCode: 400;
   @body body: ApiError;
 };
 

@@ -73,6 +73,35 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventTypeInput'
+  /api/event-types/{id}/slots:
+    get:
+      operationId: listEventTypeSlots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DaySlots'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /api/health:
     get:
       operationId: getHealth
@@ -93,6 +122,19 @@ components:
       properties:
         message:
           type: string
+    DaySlots:
+      type: object
+      required:
+        - freeCount
+        - slots
+      properties:
+        freeCount:
+          type: integer
+          format: int32
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
     EventType:
       type: object
       required:
@@ -158,6 +200,21 @@ components:
           type: string
         password:
           type: string
+    Slot:
+      type: object
+      required:
+        - startTime
+        - endTime
+        - disabled
+      properties:
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        disabled:
+          type: boolean
     Token:
       type: object
       required:
