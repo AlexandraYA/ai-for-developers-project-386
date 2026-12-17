@@ -2,9 +2,11 @@ import { Button, Paper, PasswordInput, Select, Stack, Text, Textarea, TextInput,
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from './api/client'
 import type { components } from './api/schema.gen'
+import { dayInServerZone, formatLongDate, formatTime } from './format'
 
 type EventType = components['schemas']['EventType']
 type EventDuration = EventType['duration']
+type Booking = components['schemas']['Booking']
 
 const TOKEN_KEY = 'ownerToken'
 const durations: EventDuration[] = [15, 30, 45, 60, 120]
@@ -84,6 +86,46 @@ function EventTypes({ token, onUnauthorized }: { token: string; onUnauthorized: 
           <Text fw={600}>{eventType.title}</Text>
           <Text>{eventType.duration} минут</Text>
           {eventType.description && <Text>{eventType.description}</Text>}
+        </Paper>
+      ))}
+      <BookingList token={token} eventTypes={eventTypes} onUnauthorized={onUnauthorized} />
+    </Stack>
+  )
+}
+
+function BookingList({
+  token,
+  eventTypes,
+  onUnauthorized,
+}: {
+  token: string
+  eventTypes: EventType[]
+  onUnauthorized: () => void
+}) {
+  const [bookings, setBookings] = useState<Booking[]>([])
+
+  useEffect(() => {
+    api
+      .GET('/api/bookings', { headers: { Authorization: `Bearer ${token}` } })
+      .then(({ data, response }) => {
+        if (data) {
+          setBookings(data)
+        } else if (response.status === 401) {
+          onUnauthorized()
+        }
+      })
+  }, [token, onUnauthorized])
+
+  return (
+    <Stack>
+      <Title order={2}>Предстоящие события</Title>
+      {bookings.map((booking) => (
+        <Paper key={booking.id} className="card" radius="lg">
+          <Text fw={600}>{eventTypes.find((eventType) => eventType.id === booking.eventTypeId)?.title}</Text>
+          <Text>{formatLongDate(dayInServerZone(new Date(booking.startTime)))}</Text>
+          <Text>{formatTime(booking.startTime)}</Text>
+          <Text>{booking.name}</Text>
+          <Text>{booking.email}</Text>
         </Paper>
       ))}
     </Stack>
