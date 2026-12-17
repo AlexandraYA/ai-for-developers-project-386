@@ -2,10 +2,32 @@ import { Button, Paper } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import './App.css'
 import OwnerPage from './OwnerPage'
+import { BookingConfirm } from './BookingConfirm'
 import { EventTypeList } from './EventTypeList'
 import { SlotPicker } from './SlotPicker'
 
 const BOOK_PREFIX = '#book/'
+
+function parseBookRoute(hash: string) {
+  if (!hash.startsWith(BOOK_PREFIX)) return null
+  const [eventTypeId, startTime] = hash.slice(BOOK_PREFIX.length).split('/')
+  if (!eventTypeId) return null
+  return { eventTypeId, startTime: startTime ? decodeURIComponent(startTime) : null }
+}
+
+function BookFlow({ eventTypeId, startTime }: { eventTypeId: string; startTime: string | null }) {
+  if (startTime) {
+    return <BookingConfirm eventTypeId={eventTypeId} startTime={startTime} />
+  }
+  return (
+    <SlotPicker
+      eventTypeId={eventTypeId}
+      onContinue={(slot) => {
+        window.location.hash = `book/${eventTypeId}/${encodeURIComponent(slot.startTime)}`
+      }}
+    />
+  )
+}
 
 function App() {
   const [hash, setHash] = useState(window.location.hash)
@@ -16,7 +38,7 @@ function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  const bookingTypeId = hash.startsWith(BOOK_PREFIX) ? hash.slice(BOOK_PREFIX.length) : null
+  const bookRoute = parseBookRoute(hash)
 
   return (
     <div className="page">
@@ -76,8 +98,8 @@ function App() {
       </main>
 
       <section id="book" className="wrap">
-        {bookingTypeId ? (
-          <SlotPicker key={bookingTypeId} eventTypeId={bookingTypeId} />
+        {bookRoute ? (
+          <BookFlow key={hash} eventTypeId={bookRoute.eventTypeId} startTime={bookRoute.startTime} />
         ) : (
           <>
             <h2>Выберите тип события</h2>

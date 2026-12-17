@@ -67,6 +67,7 @@ describe('стартовая страница', () => {
 describe('запись на слот', () => {
   afterEach(() => {
     window.location.hash = ''
+    vi.useRealTimers()
   })
 
   it('кнопка «Записаться» в hero открывает список типов событий', async () => {
@@ -92,6 +93,39 @@ describe('запись на слот', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Выбрать' }))
 
     expect(await screen.findByRole('heading', { name: 'Выберите дату' })).not.toBeNull()
+  })
+
+  it('«Продолжить» после выбора слота открывает подтверждение брони', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-17T08:00:00+03:00'))
+    const eventTypeId = '3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60'
+    vi.spyOn(api, 'GET').mockImplementation((async (path: string) => {
+      if (path === '/api/event-types') {
+        return {
+          data: [{ id: eventTypeId, title: 'Консультация', duration: 30, description: '' }],
+          response: new Response(),
+        }
+      }
+      return {
+        data: {
+          freeCount: 2,
+          slots: [
+            { startTime: '2026-12-18T09:00:00+03:00', endTime: '2026-12-18T09:30:00+03:00', disabled: false },
+            { startTime: '2026-12-18T10:00:00+03:00', endTime: '2026-12-18T10:30:00+03:00', disabled: false },
+          ],
+        },
+        response: new Response(),
+      }
+    }) as never)
+    window.location.hash = `book/${eventTypeId}`
+    renderApp()
+
+    fireEvent.click(await screen.findByRole('button', { name: /18 дек/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '10:00' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
+
+    expect(await screen.findByRole('heading', { name: 'Ваши данные' })).not.toBeNull()
+    expect(window.location.hash).toBe(`#book/${eventTypeId}/2026-12-18T10%3A00%3A00%2B03%3A00`)
   })
 })
 

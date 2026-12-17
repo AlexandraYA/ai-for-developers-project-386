@@ -2,22 +2,13 @@ import { Button, Group, Paper, SimpleGrid, Text, Title } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { api } from './api/client'
 import type { components } from './api/schema.gen'
+import { dayInServerZone, formatLongDate, formatTime } from './format'
 
 type EventType = components['schemas']['EventType']
 type DaySlots = components['schemas']['DaySlots']
 type Slot = components['schemas']['Slot']
 
-const SERVER_TIME_ZONE = 'Etc/GMT-3'
 const WINDOW_DAYS = 14
-
-function todayInServerZone(now: Date) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: SERVER_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now)
-}
 
 function addDays(date: string, days: number) {
   const next = new Date(`${date}T00:00:00Z`)
@@ -34,25 +25,8 @@ function formatShortDate(date: string) {
   })
 }
 
-function formatLongDate(date: string) {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString('ru-RU', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  })
-}
-
-function formatTime(startTime: string) {
-  return new Date(startTime).toLocaleTimeString('ru-RU', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: SERVER_TIME_ZONE,
-  })
-}
-
-export function SlotPicker({ eventTypeId }: { eventTypeId: string }) {
-  const [today] = useState(() => todayInServerZone(new Date()))
+export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; onContinue: (slot: Slot) => void }) {
+  const [today] = useState(() => dayInServerZone(new Date()))
   const dates = Array.from({ length: WINDOW_DAYS }, (_, index) => addDays(today, index))
 
   const [eventType, setEventType] = useState<EventType | null>()
@@ -60,7 +34,6 @@ export function SlotPicker({ eventTypeId }: { eventTypeId: string }) {
   const [loaded, setLoaded] = useState<{ date: string; data: DaySlots }>()
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<Slot | null>(null)
-  const [proceeded, setProceeded] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -116,14 +89,12 @@ export function SlotPicker({ eventTypeId }: { eventTypeId: string }) {
     setDate(next)
     setFailed(false)
     setSelected(null)
-    setProceeded(false)
   }
 
   function back() {
     setDate(null)
     setFailed(false)
     setSelected(null)
-    setProceeded(false)
   }
 
   return (
@@ -167,10 +138,7 @@ export function SlotPicker({ eventTypeId }: { eventTypeId: string }) {
                   color="orange"
                   disabled={slot.disabled}
                   variant={selected?.startTime === slot.startTime ? 'filled' : 'default'}
-                  onClick={() => {
-                    setSelected(slot)
-                    setProceeded(false)
-                  }}
+                  onClick={() => setSelected(slot)}
                 >
                   {formatTime(slot.startTime)}
                 </Button>
@@ -181,15 +149,16 @@ export function SlotPicker({ eventTypeId }: { eventTypeId: string }) {
             <Button variant="default" onClick={back}>
               Назад
             </Button>
-            <Button color="orange" disabled={!selected} onClick={() => setProceeded(true)}>
+            <Button
+              color="orange"
+              disabled={!selected}
+              onClick={() => {
+                if (selected) onContinue(selected)
+              }}
+            >
               Продолжить
             </Button>
           </Group>
-          {proceeded && selected && (
-            <Text mt="md">
-              Выбрано: {formatLongDate(date)}, {formatTime(selected.startTime)}
-            </Text>
-          )}
         </Paper>
       )}
     </SimpleGrid>
