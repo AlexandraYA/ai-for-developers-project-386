@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -13,10 +14,17 @@ import (
 )
 
 type eventTypeJSON struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Duration    int    `json:"duration"`
-	Description string `json:"description"`
+	ID          string  `json:"id"`
+	Title       string  `json:"title"`
+	Duration    int     `json:"duration"`
+	Description *string `json:"description"`
+}
+
+func newMuxWithEventTypes(eventTypes []api.EventType) http.Handler {
+	return api.Handler(api.NewStrictHandler(&server{
+		tokens:     map[string]struct{}{},
+		eventTypes: eventTypes,
+	}, nil))
 }
 
 func getEventTypes(t *testing.T, mux http.Handler) (*http.Response, string) {
@@ -39,7 +47,7 @@ func getEventTypes(t *testing.T, mux http.Handler) (*http.Response, string) {
 }
 
 func TestListEventTypesWithoutTokenReturnsEmptyArray(t *testing.T) {
-	resp, body := getEventTypes(t, newMux())
+	resp, body := getEventTypes(t, newMux(testOwner))
 
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
@@ -53,22 +61,23 @@ func TestListEventTypesWithoutTokenReturnsEmptyArray(t *testing.T) {
 }
 
 func TestListEventTypesReturnsTitleAndDuration(t *testing.T) {
+	description := "Короткий звонок"
 	seeded := []api.EventType{
 		{
 			Id:          uuid.MustParse("3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60"),
 			Title:       "Консультация",
-			Duration:    api.N30,
-			Description: "Короткий звонок",
+			Duration:    api.EventTypeDurationN30,
+			Description: &description,
 		},
 		{
 			Id:          uuid.MustParse("7a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d"),
 			Title:       "Разбор проекта",
-			Duration:    api.N120,
-			Description: "",
+			Duration:    api.EventTypeDurationN120,
+			Description: nil,
 		},
 	}
 
-	resp, body := getEventTypes(t, newMuxWith(seeded))
+	resp, body := getEventTypes(t, newMuxWithEventTypes(seeded))
 
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
@@ -79,16 +88,12 @@ func TestListEventTypesReturnsTitleAndDuration(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	wantDescription := "Короткий звонок"
 	want := []eventTypeJSON{
-		{ID: "3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60", Title: "Консультация", Duration: 30, Description: "Короткий звонок"},
-		{ID: "7a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d", Title: "Разбор проекта", Duration: 120, Description: ""},
+		{ID: "3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60", Title: "Консультация", Duration: 30, Description: &wantDescription},
+		{ID: "7a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d", Title: "Разбор проекта", Duration: 120, Description: nil},
 	}
-	if len(got) != len(want) {
-		t.Fatalf("got %d event types, want %d", len(got), len(want))
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("event type %d = %+v, want %+v", i, got[i], want[i])
-		}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("event types = %+v, want %+v", got, want)
 	}
 }

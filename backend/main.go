@@ -2,33 +2,140 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
+	"errors"
 	"log"
 	"net/http"
+	"os"
+	"strings"
+	"sync"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
 
 	"ai-for-developers-project-386/backend/api"
 )
 
+type ownerCredentials struct {
+	login    string
+	password string
+}
+
+func ownerFromEnv() (ownerCredentials, error) {
+	owner := ownerCredentials{
+		login:    os.Getenv("OWNER_LOGIN"),
+		password: os.Getenv("OWNER_PASSWORD"),
+	}
+	if owner.login == "" || owner.password == "" {
+		return ownerCredentials{}, errors.New("OWNER_LOGIN и OWNER_PASSWORD должны быть заданы")
+	}
+	return owner, nil
+}
+
+func (o ownerCredentials) matches(login, password string) bool {
+	loginOK := subtle.ConstantTimeCompare([]byte(login), []byte(o.login)) == 1
+	passwordOK := subtle.ConstantTimeCompare([]byte(password), []byte(o.password)) == 1
+	return loginOK && passwordOK
+}
+
 type server struct {
+	owner ownerCredentials
+
+	mu         sync.Mutex
+	tokens     map[string]struct{}
 	eventTypes []api.EventType
 }
 
-func (server) GetHealth(_ context.Context, _ api.GetHealthRequestObject) (api.GetHealthResponseObject, error) {
+func (s *server) GetHealth(_ context.Context, _ api.GetHealthRequestObject) (api.GetHealthResponseObject, error) {
 	return api.GetHealth200JSONResponse{Status: api.Ok}, nil
 }
 
-func (s server) ListEventTypes(_ context.Context, _ api.ListEventTypesRequestObject) (api.ListEventTypesResponseObject, error) {
-	return api.ListEventTypes200JSONResponse(append([]api.EventType{}, s.eventTypes...)), nil
+func (s *server) Login(_ context.Context, req api.LoginRequestObject) (api.LoginResponseObject, error) {
+	if req.Body == nil || !s.owner.matches(req.Body.Login, req.Body.Password) {
+		return api.Login401JSONResponse{Message: "Неверный логин или пароль"}, nil
+	}
+
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return nil, err
+	}
+	token := hex.EncodeToString(raw)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.tokens[token] = struct{}{}
+	return api.Login200JSONResponse{Token: token}, nil
 }
 
-func newMux() http.Handler {
-	return newMuxWith(nil)
+func (s *server) ListEventTypes(_ context.Context, _ api.ListEventTypesRequestObject) (api.ListEventTypesResponseObject, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list := make(api.ListEventTypes200JSONResponse, 0, len(s.eventTypes))
+	return append(list, s.eventTypes...), nil
 }
 
-func newMuxWith(eventTypes []api.EventType) http.Handler {
-	return api.Handler(api.NewStrictHandler(server{eventTypes: eventTypes}, nil))
+func (s *server) CreateEventType(_ context.Context, req api.CreateEventTypeRequestObject) (api.CreateEventTypeResponseObject, error) {
+	if !s.authorized(req.Params.Authorization) {
+		return api.CreateEventType401JSONResponse{Message: "Войдите как владелец"}, nil
+	}
+	if req.Body == nil {
+		return api.CreateEventType400JSONResponse{Message: "Некорректное тело запроса"}, nil
+	}
+
+	input := *req.Body
+	title := strings.TrimSpace(input.Title)
+	if title == "" || utf8.RuneCountInString(title) > 250 {
+		return api.CreateEventType400JSONResponse{Message: "Название обязательно, до 250 символов"}, nil
+	}
+	if input.Description != nil && utf8.RuneCountInString(*input.Description) > 500 {
+		return api.CreateEventType400JSONResponse{Message: "Описание до 500 символов"}, nil
+	}
+	if !input.Duration.Valid() {
+		return api.CreateEventType400JSONResponse{Message: "Длительность: 15, 30, 45, 60 или 120 минут"}, nil
+	}
+
+	created := api.EventType{
+		Id:          uuid.New(),
+		Title:       title,
+		Duration:    api.EventTypeDuration(input.Duration),
+		Description: input.Description,
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.eventTypes = append(s.eventTypes, created)
+	return api.CreateEventType201JSONResponse(created), nil
+}
+
+func (s *server) authorized(header *string) bool {
+	if header == nil {
+		return false
+	}
+	token, ok := strings.CutPrefix(*header, "Bearer ")
+	if !ok {
+		return false
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok = s.tokens[token]
+	return ok
+}
+
+func newMux(owner ownerCredentials) http.Handler {
+	return api.Handler(api.NewStrictHandler(&server{
+		owner:  owner,
+		tokens: map[string]struct{}{},
+	}, nil))
 }
 
 func main() {
+	owner, err := ownerFromEnv()
+	if err != nil {
+		log.Fatal(err)
+	}
 	log.Println("backend listening on :8080")
-	log.Fatal(http.ListenAndServe(":8080", newMux()))
+	log.Fatal(http.ListenAndServe(":8080", newMux(owner)))
 }
