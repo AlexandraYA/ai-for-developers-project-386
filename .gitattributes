@@ -1,1 +1,4 @@
 *.go text eol=lf
+contract/** text eol=lf
+backend/api/** text eol=lf
+frontend/src/api/** text eol=lf

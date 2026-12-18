@@ -1,0 +1,15 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      OWNER_LOGIN: ${OWNER_LOGIN:?задайте OWNER_LOGIN в окружении или в .env}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:?задайте OWNER_PASSWORD в окружении или в .env}
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
