@@ -4,7 +4,7 @@
 
 ## Структура
 
-- `backend/` — Go-модуль (`go.mod` лежит здесь, а не в корне). Один `main.go`: маршруты в `newMux()`, сервер на `:8080`, `GET /api/health`.
+- `backend/` — Go-модуль (`go.mod` лежит здесь, а не в корне). Маршруты собираются в `newMux()` (`main.go`), обработчики и правила вынесены в отдельные файлы `backend/`. Сервер на `:8080`, `GET /api/health`.
 - `frontend/` — Vite + React + TypeScript (шаблон `yarn create vite --template react-ts`). Сервер разработки на `:5173`.
 - `mise.toml` — инструменты, задачи и daemons. `hk.pkl` — конфиг git-хуков.
 - `.github/workflows/hexlet-check.yml` — сгенерирован Хекслетом, не редактируйте, не удаляйте и не переименовывайте (см. README).
