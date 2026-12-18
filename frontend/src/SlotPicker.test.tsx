@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api/client'
@@ -83,6 +83,23 @@ describe('выбор даты', () => {
     expect(dateButtons()).toHaveLength(14)
     expect(screen.queryByRole('button', { name: /16 дек/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /31 дек/ })).toBeNull()
+  })
+
+  it('окно пересчитывается, если страница открыта через полночь', async () => {
+    vi.useRealTimers()
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(new Date('2026-12-17T23:59:00+03:00'))
+    mockApi({ freeCount: 0, slots: [] })
+
+    renderSlotPicker()
+
+    expect(await screen.findByRole('button', { name: /17 дек/ })).not.toBeNull()
+    act(() => {
+      vi.setSystemTime(new Date('2026-12-18T00:01:00+03:00'))
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(await screen.findByRole('button', { name: /31 дек/ })).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /17 дек/ })).toBeNull()
   })
 
   it('окно дат считается в часовом поясе +3', async () => {

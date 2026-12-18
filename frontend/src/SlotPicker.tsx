@@ -9,6 +9,7 @@ type DaySlots = components['schemas']['DaySlots']
 type Slot = components['schemas']['Slot']
 
 const WINDOW_DAYS = 14
+const CLOCK_TICK_MS = 60_000
 
 function addDays(date: string, days: number) {
   const next = new Date(`${date}T00:00:00Z`)
@@ -26,14 +27,20 @@ function formatShortDate(date: string) {
 }
 
 export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; onContinue: (slot: Slot) => void }) {
-  const [today] = useState(() => dayInServerZone(new Date()))
+  const [today, setToday] = useState(() => dayInServerZone(new Date()))
   const dates = Array.from({ length: WINDOW_DAYS }, (_, index) => addDays(today, index))
 
   const [eventType, setEventType] = useState<EventType | null>()
-  const [date, setDate] = useState<string | null>(null)
+  const [chosenDate, setChosenDate] = useState<string | null>(null)
+  const date = chosenDate && dates.includes(chosenDate) ? chosenDate : null
   const [loaded, setLoaded] = useState<{ date: string; data: DaySlots }>()
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<Slot | null>(null)
+
+  useEffect(() => {
+    const timer = setInterval(() => setToday(dayInServerZone(new Date())), CLOCK_TICK_MS)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     let ignore = false
@@ -86,13 +93,14 @@ export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; o
   const day = date && loaded?.date === date ? loaded.data : undefined
 
   function chooseDate(next: string) {
-    setDate(next)
+    if (!dates.includes(next)) return
+    setChosenDate(next)
     setFailed(false)
     setSelected(null)
   }
 
   function back() {
-    setDate(null)
+    setChosenDate(null)
     setFailed(false)
     setSelected(null)
   }

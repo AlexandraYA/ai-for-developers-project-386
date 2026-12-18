@@ -39,11 +39,15 @@ function LoginForm({ onSignIn }: { onSignIn: (token: string) => void }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    const { data } = await api.POST('/api/auth/login', { body: { login, password } })
-    if (data) {
-      onSignIn(data.token)
-    } else {
-      setError('Неверный логин или пароль')
+    try {
+      const { data } = await api.POST('/api/auth/login', { body: { login, password } })
+      if (data) {
+        onSignIn(data.token)
+      } else {
+        setError('Неверный логин или пароль')
+      }
+    } catch {
+      setError('Не удалось связаться с сервером, попробуйте позже')
     }
   }
 

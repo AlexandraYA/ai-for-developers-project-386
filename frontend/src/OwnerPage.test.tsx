@@ -71,6 +71,16 @@ describe('вход владельца', () => {
     expect(localStorage.getItem('ownerToken')).toBeNull()
   })
 
+  it('при сетевой ошибке показывает понятное сообщение под формой', async () => {
+    postMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    renderOwnerPage()
+
+    fillLogin()
+
+    expect(await screen.findByText('Не удалось связаться с сервером, попробуйте позже')).not.toBeNull()
+    expect(localStorage.getItem('ownerToken')).toBeNull()
+  })
+
   it('после входа сохраняет токен в браузере и показывает список типов', async () => {
     postMock.mockResolvedValueOnce(
       reply({ data: { token: 'abc' }, response: new Response(null, { status: 200 }) }),
