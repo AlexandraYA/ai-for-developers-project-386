@@ -130,7 +130,7 @@ type Booking struct {
 }
 
 // BookingDuration defines model for Booking.Duration.
-type BookingDuration float32
+type BookingDuration int
 
 // BookingInput defines model for BookingInput.
 type BookingInput struct {
@@ -155,7 +155,7 @@ type EventType struct {
 }
 
 // EventTypeDuration defines model for EventType.Duration.
-type EventTypeDuration float32
+type EventTypeDuration int
 
 // EventTypeInput defines model for EventTypeInput.
 type EventTypeInput struct {
@@ -165,7 +165,7 @@ type EventTypeInput struct {
 }
 
 // EventTypeInputDuration defines model for EventTypeInput.Duration.
-type EventTypeInputDuration float32
+type EventTypeInputDuration int
 
 // Health defines model for Health.
 type Health struct {
