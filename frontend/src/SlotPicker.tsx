@@ -1,14 +1,13 @@
 import { Button, Group, Paper, SimpleGrid, Text, Title } from '@mantine/core'
 import { useEffect, useState } from 'react'
-import { api } from './api/client'
 import type { components } from './api/schema.gen'
+import { useEventType, useSlots } from './hooks'
 import { dayInServerZone, formatLongDate, formatTime } from './format'
 
-type EventType = components['schemas']['EventType']
-type DaySlots = components['schemas']['DaySlots']
 type Slot = components['schemas']['Slot']
 
 const WINDOW_DAYS = 14
+const CLOCK_TICK_MS = 60_000
 
 function addDays(date: string, days: number) {
   const next = new Date(`${date}T00:00:00Z`)
@@ -26,54 +25,20 @@ function formatShortDate(date: string) {
 }
 
 export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; onContinue: (slot: Slot) => void }) {
-  const [today] = useState(() => dayInServerZone(new Date()))
+  const [today, setToday] = useState(() => dayInServerZone(new Date()))
   const dates = Array.from({ length: WINDOW_DAYS }, (_, index) => addDays(today, index))
 
-  const [eventType, setEventType] = useState<EventType | null>()
-  const [date, setDate] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState<{ date: string; data: DaySlots }>()
-  const [failed, setFailed] = useState(false)
+  const [chosenDate, setChosenDate] = useState<string | null>(null)
+  const date = chosenDate && dates.includes(chosenDate) ? chosenDate : null
   const [selected, setSelected] = useState<Slot | null>(null)
 
-  useEffect(() => {
-    let ignore = false
-
-    api
-      .GET('/api/event-types')
-      .then(({ data }) => {
-        if (!ignore) setEventType(data?.find((item) => item.id === eventTypeId) ?? null)
-      })
-      .catch(() => {
-        if (!ignore) setEventType(null)
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [eventTypeId])
+  const eventType = useEventType(eventTypeId)
+  const { data: day, failed } = useSlots(eventTypeId, date)
 
   useEffect(() => {
-    if (!date) return
-    let ignore = false
-
-    api
-      .GET('/api/event-types/{id}/slots', { params: { path: { id: eventTypeId }, query: { date } } })
-      .then(({ data }) => {
-        if (ignore) return
-        if (data) {
-          setLoaded({ date, data })
-        } else {
-          setFailed(true)
-        }
-      })
-      .catch(() => {
-        if (!ignore) setFailed(true)
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [eventTypeId, date])
+    const timer = setInterval(() => setToday(dayInServerZone(new Date())), CLOCK_TICK_MS)
+    return () => clearInterval(timer)
+  }, [])
 
   if (eventType === undefined) {
     return <Text>Загружаем тип события...</Text>
@@ -83,17 +48,14 @@ export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; o
     return <Text>Тип события не найден</Text>
   }
 
-  const day = date && loaded?.date === date ? loaded.data : undefined
-
   function chooseDate(next: string) {
-    setDate(next)
-    setFailed(false)
+    if (!dates.includes(next)) return
+    setChosenDate(next)
     setSelected(null)
   }
 
   function back() {
-    setDate(null)
-    setFailed(false)
+    setChosenDate(null)
     setSelected(null)
   }
 

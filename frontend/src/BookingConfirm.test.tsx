@@ -76,6 +76,21 @@ describe('подтверждение брони: описание слева', (
   })
 })
 
+describe('слоты дня на странице подтверждения', () => {
+  it('сообщает об ошибке, если слоты не загрузились', async () => {
+    vi.spyOn(api, 'GET').mockImplementation((async (path: string) => {
+      if (path === '/api/event-types') {
+        return { data: [consultation], response: new Response() }
+      }
+      return { data: undefined, error: { message: 'boom' }, response: new Response(null, { status: 500 }) }
+    }) as never)
+
+    await renderConfirm()
+
+    expect(await screen.findByText('Не удалось загрузить слоты')).not.toBeNull()
+  })
+})
+
 describe('форма подтверждения', () => {
   it('без имени и email не отправляет запрос и показывает ошибки под полями', async () => {
     mockApi()

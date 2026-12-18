@@ -41,6 +41,8 @@ func TestCreateBookingWithoutTokenReturnsCreatedObject(t *testing.T) {
 		Email       string `json:"email"`
 		EventTypeID string `json:"eventTypeId"`
 		StartTime   string `json:"startTime"`
+		Duration    int    `json:"duration"`
+		CreatedAt   string `json:"createdAt"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&created); err != nil {
 		t.Fatal(err)
@@ -50,6 +52,9 @@ func TestCreateBookingWithoutTokenReturnsCreatedObject(t *testing.T) {
 	}
 	if created.EventTypeID != consultationID.String() || created.StartTime != "2026-12-18T10:00:00+03:00" {
 		t.Fatalf("created = %+v", created)
+	}
+	if created.Duration != 60 || created.CreatedAt != "2026-12-17T08:00:00+03:00" {
+		t.Fatalf("created = %+v, want duration 60 and createdAt at the moment of booking", created)
 	}
 }
 
@@ -105,22 +110,30 @@ func TestCreateBookingRejectsTimeOutsideGridOrWindowOrPast(t *testing.T) {
 	}
 }
 
-func TestCreateBookingInterpretsStartTimeInPlus3(t *testing.T) {
+func TestCreateBookingRejectsStartTimeInOtherTimezone(t *testing.T) {
 	srv := bookingServer(t, []api.EventType{eventType(consultationID, api.EventTypeDurationN60)}, nil)
 
-	resp := postJSON(t, srv.URL+"/api/bookings", bookingBody(consultationID.String(), "2026-12-18T06:00:00Z"), "")
-
-	if resp.StatusCode != http.StatusCreated {
-		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusCreated)
+	cases := map[string]string{
+		"utc":       "2026-12-18T06:00:00Z",
+		"plus two":  "2026-12-18T10:00:00+02:00",
+		"plus four": "2026-12-18T10:00:00+04:00",
 	}
-	var created struct {
-		StartTime string `json:"startTime"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&created); err != nil {
-		t.Fatal(err)
-	}
-	if created.StartTime != "2026-12-18T09:00:00+03:00" {
-		t.Fatalf("startTime = %q, want 09:00 +03:00", created.StartTime)
+	for name, startTime := range cases {
+		t.Run(name, func(t *testing.T) {
+			resp := postJSON(t, srv.URL+"/api/bookings", bookingBody(consultationID.String(), startTime), "")
+			if resp.StatusCode != http.StatusBadRequest {
+				t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
+			}
+			var body struct {
+				Message string `json:"message"`
+			}
+			if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+				t.Fatal(err)
+			}
+			if body.Message == "" {
+				t.Fatal("400 response has no error description")
+			}
+		})
 	}
 }
 

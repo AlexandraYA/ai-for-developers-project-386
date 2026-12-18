@@ -12,7 +12,7 @@ const TOKEN_KEY = 'ownerToken'
 const durations: EventDuration[] = [15, 30, 45, 60, 120]
 const durationOptions = durations.map((duration) => ({ value: String(duration), label: `${duration} минут` }))
 
-export default function OwnerPage() {
+export function OwnerPage() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY))
 
   function signIn(next: string) {
@@ -39,11 +39,15 @@ function LoginForm({ onSignIn }: { onSignIn: (token: string) => void }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    const { data } = await api.POST('/api/auth/login', { body: { login, password } })
-    if (data) {
-      onSignIn(data.token)
-    } else {
-      setError('Неверный логин или пароль')
+    try {
+      const { data } = await api.POST('/api/auth/login', { body: { login, password } })
+      if (data) {
+        onSignIn(data.token)
+      } else {
+        setError('Неверный логин или пароль')
+      }
+    } catch {
+      setError('Не удалось связаться с сервером, попробуйте позже')
     }
   }
 
@@ -122,8 +126,13 @@ function BookingList({
       {bookings.map((booking) => (
         <Paper key={booking.id} className="card" radius="lg">
           <Text fw={600}>{eventTypes.find((eventType) => eventType.id === booking.eventTypeId)?.title}</Text>
-          <Text>{formatLongDate(dayInServerZone(new Date(booking.startTime)))}</Text>
-          <Text>{formatTime(booking.startTime)}</Text>
+          <Text>{booking.duration} минут</Text>
+          <Text>
+            Начало: {formatLongDate(dayInServerZone(new Date(booking.startTime)))}, {formatTime(booking.startTime)}
+          </Text>
+          <Text>
+            Создана: {formatLongDate(dayInServerZone(new Date(booking.createdAt)))}, {formatTime(booking.createdAt)}
+          </Text>
           <Text>{booking.name}</Text>
           <Text>{booking.email}</Text>
         </Paper>

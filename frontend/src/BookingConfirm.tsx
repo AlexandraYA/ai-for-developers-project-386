@@ -1,10 +1,9 @@
 import { Button, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { api } from './api/client'
-import type { components } from './api/schema.gen'
+import { useEventType, useSlots } from './hooks'
 import { dayInServerZone, formatLongDate, formatTime } from './format'
-
-type EventType = components['schemas']['EventType']
+import { routes } from './routes'
 
 type FormErrors = { name?: string; email?: string }
 
@@ -29,37 +28,13 @@ function validate(name: string, email: string): FormErrors {
 
 export function BookingConfirm({ eventTypeId, startTime }: { eventTypeId: string; startTime: string }) {
   const date = dayInServerZone(new Date(startTime))
-  const [eventType, setEventType] = useState<EventType | null>()
-  const [freeCount, setFreeCount] = useState<number>()
+  const eventType = useEventType(eventTypeId)
+  const { data: day, failed: slotsFailed } = useSlots(eventTypeId, date)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [errors, setErrors] = useState<FormErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [confirmed, setConfirmed] = useState(false)
-
-  useEffect(() => {
-    let ignore = false
-
-    api
-      .GET('/api/event-types')
-      .then(({ data }) => {
-        if (!ignore) setEventType(data?.find((item) => item.id === eventTypeId) ?? null)
-      })
-      .catch(() => {
-        if (!ignore) setEventType(null)
-      })
-
-    api
-      .GET('/api/event-types/{id}/slots', { params: { path: { id: eventTypeId }, query: { date } } })
-      .then(({ data }) => {
-        if (!ignore && data) setFreeCount(data.freeCount)
-      })
-      .catch(() => {})
-
-    return () => {
-      ignore = true
-    }
-  }, [eventTypeId, date])
 
   if (eventType === undefined) {
     return <Text>Загружаем тип события...</Text>
@@ -70,7 +45,7 @@ export function BookingConfirm({ eventTypeId, startTime }: { eventTypeId: string
   }
 
   function backToSlots() {
-    window.location.hash = `book/${eventTypeId}`
+    window.location.hash = routes.slots(eventTypeId)
   }
 
   async function submit(event: FormEvent) {
@@ -102,14 +77,15 @@ export function BookingConfirm({ eventTypeId, startTime }: { eventTypeId: string
         {eventType.description && <Text c="dimmed">{eventType.description}</Text>}
         <Text fw={600}>{formatLongDate(date)}</Text>
         <Text fw={600}>{formatTime(startTime)}</Text>
-        {freeCount !== undefined && <Text>Свободных слотов: {freeCount}</Text>}
+        {day && <Text>Свободных слотов: {day.freeCount}</Text>}
+        {slotsFailed && <Text c="red">Не удалось загрузить слоты</Text>}
       </Paper>
 
       <Paper className="card" radius="lg">
         {confirmed ? (
           <Stack>
             <Text fw={600}>Бронь подтверждена. До встречи!</Text>
-            <Button color="orange" onClick={() => (window.location.hash = `book/${eventTypeId}`)}>
+            <Button color="orange" onClick={() => (window.location.hash = routes.slots(eventTypeId))}>
               Забронировать ещё
             </Button>
           </Stack>

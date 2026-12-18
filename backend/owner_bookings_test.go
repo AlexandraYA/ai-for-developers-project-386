@@ -13,11 +13,11 @@ import (
 
 func ownerBookingServer(t *testing.T, bookings []booking) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(api.Handler(api.NewStrictHandler(&server{
+	srv := httptest.NewServer(apiHandler(&server{
 		tokens:   map[string]struct{}{"owner-token": {}},
 		bookings: bookings,
 		now:      func() time.Time { return testNow },
-	}, nil)))
+	}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -84,6 +84,8 @@ func TestListBookingsReturnsAllBookingsSortedByStartTime(t *testing.T) {
 		email:       "anna@example.com",
 		start:       at(16, 10, 0),
 		end:         at(16, 11, 0),
+		duration:    api.BookingDurationN60,
+		createdAt:   at(15, 12, 30),
 	}
 	later := booking{
 		id:          uuid.MustParse("22222222-3333-4444-8555-666666666666"),
@@ -92,6 +94,8 @@ func TestListBookingsReturnsAllBookingsSortedByStartTime(t *testing.T) {
 		email:       "boris@example.com",
 		start:       at(18, 11, 0),
 		end:         at(18, 12, 0),
+		duration:    api.BookingDurationN60,
+		createdAt:   at(17, 9, 0),
 	}
 	earlier := booking{
 		id:          uuid.MustParse("33333333-4444-4555-8666-777777777777"),
@@ -100,6 +104,8 @@ func TestListBookingsReturnsAllBookingsSortedByStartTime(t *testing.T) {
 		email:       "vera@example.com",
 		start:       at(18, 10, 0),
 		end:         at(18, 11, 0),
+		duration:    api.BookingDurationN60,
+		createdAt:   at(17, 10, 0),
 	}
 	srv := ownerBookingServer(t, []booking{later, earlier, past})
 
@@ -114,23 +120,27 @@ func TestListBookingsReturnsAllBookingsSortedByStartTime(t *testing.T) {
 		Email       string `json:"email"`
 		EventTypeID string `json:"eventTypeId"`
 		StartTime   string `json:"startTime"`
+		Duration    int    `json:"duration"`
+		CreatedAt   string `json:"createdAt"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
 		t.Fatal(err)
 	}
 	want := []struct {
-		id, name, email, eventTypeID, startTime string
+		id, name, email, eventTypeID, startTime, createdAt string
+		duration                                           int
 	}{
-		{past.id.String(), "Анна", "anna@example.com", longID.String(), "2026-12-16T10:00:00+03:00"},
-		{earlier.id.String(), "Вера", "vera@example.com", consultationID.String(), "2026-12-18T10:00:00+03:00"},
-		{later.id.String(), "Борис", "boris@example.com", consultationID.String(), "2026-12-18T11:00:00+03:00"},
+		{past.id.String(), "Анна", "anna@example.com", longID.String(), "2026-12-16T10:00:00+03:00", "2026-12-15T12:30:00+03:00", 60},
+		{earlier.id.String(), "Вера", "vera@example.com", consultationID.String(), "2026-12-18T10:00:00+03:00", "2026-12-17T10:00:00+03:00", 60},
+		{later.id.String(), "Борис", "boris@example.com", consultationID.String(), "2026-12-18T11:00:00+03:00", "2026-12-17T09:00:00+03:00", 60},
 	}
 	if len(list) != len(want) {
 		t.Fatalf("len = %d, want %d: %+v", len(list), len(want), list)
 	}
 	for i, w := range want {
 		got := list[i]
-		if got.ID != w.id || got.Name != w.name || got.Email != w.email || got.EventTypeID != w.eventTypeID || got.StartTime != w.startTime {
+		if got.ID != w.id || got.Name != w.name || got.Email != w.email || got.EventTypeID != w.eventTypeID ||
+			got.StartTime != w.startTime || got.Duration != w.duration || got.CreatedAt != w.createdAt {
 			t.Fatalf("item %d = %+v, want %+v", i, got, w)
 		}
 	}

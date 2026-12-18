@@ -100,6 +100,10 @@ export interface components {
             startTime: string;
             name: string;
             email: string;
+            /** @enum {number} */
+            duration: 15 | 30 | 45 | 60 | 120;
+            /** Format: date-time */
+            createdAt: string;
         };
         BookingInput: {
             /** Format: uuid */

@@ -188,6 +188,8 @@ components:
         - startTime
         - name
         - email
+        - duration
+        - createdAt
       properties:
         id:
           type: string
@@ -204,6 +206,17 @@ components:
           maxLength: 250
         email:
           type: string
+        duration:
+          type: number
+          enum:
+            - 15
+            - 30
+            - 45
+            - 60
+            - 120
+        createdAt:
+          type: string
+          format: date-time
     BookingInput:
       type: object
       required:

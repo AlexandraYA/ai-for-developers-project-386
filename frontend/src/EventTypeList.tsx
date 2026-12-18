@@ -2,6 +2,7 @@ import { Button, Paper, Stack, Text } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { api } from './api/client'
 import type { components } from './api/schema.gen'
+import { routes } from './routes'
 
 type EventType = components['schemas']['EventType']
 
@@ -55,7 +56,7 @@ export function EventTypeList() {
             mt="sm"
             color="orange"
             onClick={() => {
-              window.location.hash = `book/${eventType.id}`
+              window.location.hash = routes.slots(eventType.id)
             }}
           >
             Выбрать

@@ -1,19 +1,11 @@
 import { Button, Paper } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import './App.css'
-import OwnerPage from './OwnerPage'
+import { OwnerPage } from './OwnerPage'
 import { BookingConfirm } from './BookingConfirm'
 import { EventTypeList } from './EventTypeList'
 import { SlotPicker } from './SlotPicker'
-
-const BOOK_PREFIX = '#book/'
-
-function parseBookRoute(hash: string) {
-  if (!hash.startsWith(BOOK_PREFIX)) return null
-  const [eventTypeId, startTime] = hash.slice(BOOK_PREFIX.length).split('/')
-  if (!eventTypeId) return null
-  return { eventTypeId, startTime: startTime ? decodeURIComponent(startTime) : null }
-}
+import { parseBookRoute, routes } from './routes'
 
 function BookFlow({ eventTypeId, startTime }: { eventTypeId: string; startTime: string | null }) {
   if (startTime) {
@@ -23,13 +15,13 @@ function BookFlow({ eventTypeId, startTime }: { eventTypeId: string; startTime: 
     <SlotPicker
       eventTypeId={eventTypeId}
       onContinue={(slot) => {
-        window.location.hash = `book/${eventTypeId}/${encodeURIComponent(slot.startTime)}`
+        window.location.hash = routes.confirm(eventTypeId, slot.startTime)
       }}
     />
   )
 }
 
-function App() {
+export function App() {
   const [hash, setHash] = useState(window.location.hash)
 
   useEffect(() => {
@@ -54,13 +46,13 @@ function App() {
             Calendar
           </div>
           <nav className="nav">
-            <a href="#book">Записаться</a>
-            <a href="#owner">Предстоящие события</a>
+            <a href={routes.eventTypes()}>Записаться</a>
+            <a href={routes.owner()}>Предстоящие события</a>
           </nav>
         </div>
       </header>
 
-      {hash === '#owner' ? <OwnerPage /> : <>
+      {hash === routes.owner() ? <OwnerPage /> : <>
       <main className="wrap hero">
         <section>
           <span className="eyebrow">Быстрая запись на звонок</span>
@@ -75,7 +67,7 @@ function App() {
             size="lg"
             radius="md"
             onClick={() => {
-              window.location.hash = 'book'
+              window.location.hash = routes.eventTypes()
             }}
             rightSection={
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -90,7 +82,7 @@ function App() {
         <Paper className="card" radius="lg">
           <h2>Что доступно прямо сейчас</h2>
           <ul>
-            <li>• Слоты по 30, 45, 60 и 2 часа.</li>
+            <li>• Слоты по 15, 30, 45, 60 и 120 минут.</li>
             <li>• Проверка конфликта при бронировании.</li>
             <li>• Просмотр предстоящих событий в отдельном разделе.</li>
           </ul>
@@ -112,4 +104,3 @@ function App() {
   )
 }
 
-export default App
