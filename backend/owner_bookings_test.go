@@ -13,11 +13,11 @@ import (
 
 func ownerBookingServer(t *testing.T, bookings []booking) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(api.Handler(api.NewStrictHandler(&server{
+	srv := httptest.NewServer(apiHandler(&server{
 		tokens:   map[string]struct{}{"owner-token": {}},
 		bookings: bookings,
 		now:      func() time.Time { return testNow },
-	}, nil)))
+	}))
 	t.Cleanup(srv.Close)
 	return srv
 }

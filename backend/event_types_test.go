@@ -21,10 +21,10 @@ type eventTypeJSON struct {
 }
 
 func newMuxWithEventTypes(eventTypes []api.EventType) http.Handler {
-	return api.Handler(api.NewStrictHandler(&server{
+	return apiHandler(&server{
 		tokens:     map[string]struct{}{},
 		eventTypes: eventTypes,
-	}, nil))
+	})
 }
 
 func getEventTypes(t *testing.T, mux http.Handler) (*http.Response, string) {

@@ -42,12 +42,12 @@ func eventType(id uuid.UUID, duration api.EventTypeDuration) api.EventType {
 }
 
 func newMuxWithSchedule(eventTypes []api.EventType, bookings []booking, now time.Time) http.Handler {
-	return api.Handler(api.NewStrictHandler(&server{
+	return apiHandler(&server{
 		tokens:     map[string]struct{}{},
 		eventTypes: eventTypes,
 		bookings:   bookings,
 		now:        func() time.Time { return now },
-	}, nil))
+	})
 }
 
 func getSlots(t *testing.T, mux http.Handler, eventTypeID uuid.UUID, date string) (*http.Response, []byte) {

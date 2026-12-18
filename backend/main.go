@@ -55,7 +55,9 @@ type booking struct {
 	createdAt   time.Time
 }
 
-var bookingZone = time.FixedZone("UTC+3", 3*60*60)
+const bookingOffset = 3 * 60 * 60
+
+var bookingZone = time.FixedZone("UTC+3", bookingOffset)
 
 const (
 	bookingDays           = 14
@@ -170,6 +172,9 @@ func (s *server) CreateBooking(_ context.Context, req api.CreateBookingRequestOb
 	email := strings.TrimSpace(input.Email)
 	if !emailPattern.MatchString(email) {
 		return api.CreateBooking400JSONResponse{Message: "Email в формате name@example.com"}, nil
+	}
+	if _, offset := input.StartTime.Zone(); offset != bookingOffset {
+		return api.CreateBooking400JSONResponse{Message: "Время начала укажите с часовым поясом +03:00"}, nil
 	}
 
 	s.mu.Lock()
@@ -304,11 +309,34 @@ func (s *server) authorized(header *string) bool {
 }
 
 func newMux(owner ownerCredentials) http.Handler {
-	return limitConcurrency(api.Handler(api.NewStrictHandler(&server{
+	return limitConcurrency(apiHandler(&server{
 		owner:  owner,
 		now:    time.Now,
 		tokens: map[string]struct{}{},
-	}, nil)), maxConcurrentRequests)
+	}), maxConcurrentRequests)
+}
+
+func apiHandler(s *server) http.Handler {
+	return api.HandlerWithOptions(api.NewStrictHandlerWithOptions(s, nil, api.StrictHTTPServerOptions{
+		RequestErrorHandlerFunc:  writeBadRequest,
+		ResponseErrorHandlerFunc: writeServerError,
+	}), api.StdHTTPServerOptions{
+		ErrorHandlerFunc: writeBadRequest,
+	})
+}
+
+func writeBadRequest(w http.ResponseWriter, _ *http.Request, _ error) {
+	writeAPIError(w, http.StatusBadRequest, "Некорректный запрос")
+}
+
+func writeServerError(w http.ResponseWriter, _ *http.Request, _ error) {
+	writeAPIError(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
+}
+
+func writeAPIError(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(api.ApiError{Message: message})
 }
 
 func limitConcurrency(next http.Handler, limit int) http.Handler {
@@ -319,9 +347,7 @@ func limitConcurrency(next http.Handler, limit int) http.Handler {
 			defer func() { <-slots }()
 			next.ServeHTTP(w, r)
 		default:
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusTooManyRequests)
-			_ = json.NewEncoder(w).Encode(api.ApiError{Message: "Слишком много запросов, попробуйте позже"})
+			writeAPIError(w, http.StatusTooManyRequests, "Слишком много запросов, попробуйте позже")
 		}
 	})
 }
