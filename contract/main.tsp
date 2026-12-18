@@ -59,6 +59,10 @@ model Booking {
   id: string;
 
   ...BookingInput;
+
+  duration: EventDuration;
+
+  createdAt: offsetDateTime;
 }
 
 model Slot {

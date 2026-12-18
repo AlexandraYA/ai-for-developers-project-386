@@ -51,6 +51,8 @@ type booking struct {
 	email       string
 	start       time.Time
 	end         time.Time
+	duration    api.BookingDuration
+	createdAt   time.Time
 }
 
 var bookingZone = time.FixedZone("UTC+3", 3*60*60)
@@ -195,6 +197,8 @@ func (s *server) CreateBooking(_ context.Context, req api.CreateBookingRequestOb
 		email:       email,
 		start:       start,
 		end:         end,
+		duration:    api.BookingDuration(eventType.Duration),
+		createdAt:   now.Truncate(time.Second),
 	}
 	s.bookings = append(s.bookings, created)
 	return api.CreateBooking201JSONResponse{
@@ -203,6 +207,8 @@ func (s *server) CreateBooking(_ context.Context, req api.CreateBookingRequestOb
 		Email:       created.email,
 		EventTypeId: created.eventTypeID,
 		StartTime:   created.start,
+		Duration:    created.duration,
+		CreatedAt:   created.createdAt,
 	}, nil
 }
 
@@ -221,6 +227,8 @@ func (s *server) ListBookings(_ context.Context, req api.ListBookingsRequestObje
 			Email:       b.email,
 			EventTypeId: b.eventTypeID,
 			StartTime:   b.start,
+			Duration:    b.duration,
+			CreatedAt:   b.createdAt,
 		})
 	}
 	sort.SliceStable(list, func(i, j int) bool {

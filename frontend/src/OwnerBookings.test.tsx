@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api/client'
@@ -70,13 +70,18 @@ describe('предстоящие события', () => {
         name: 'Анна',
         email: 'anna@example.com',
         startTime: '2026-12-18T10:00:00+03:00',
+        duration: 120,
+        createdAt: '2026-12-17T08:30:00+03:00',
       },
     ])
     renderOwnerPage()
 
     expect(await screen.findByRole('heading', { name: 'Предстоящие события' })).not.toBeNull()
-    expect(await screen.findByText('10:00')).not.toBeNull()
-    expect(await screen.findByText('Анна')).not.toBeNull()
+    expect(await screen.findByText(/Начало: .*10:00/)).not.toBeNull()
+    expect(await screen.findByText(/Создана: .*08:30/)).not.toBeNull()
+    const card = (await screen.findByText('Анна')).closest('.card') as HTMLElement
+    expect(within(card).queryByText('120 минут')).not.toBeNull()
+    expect(within(card).queryByText(/Создана: .*08:30/)).not.toBeNull()
     expect(await screen.findByText('anna@example.com')).not.toBeNull()
     expect(await screen.findAllByText('Консультация')).toHaveLength(2)
   })

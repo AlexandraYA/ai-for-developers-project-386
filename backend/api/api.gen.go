@@ -17,6 +17,33 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for BookingDuration.
+const (
+	BookingDurationN120 BookingDuration = 120
+	BookingDurationN15  BookingDuration = 15
+	BookingDurationN30  BookingDuration = 30
+	BookingDurationN45  BookingDuration = 45
+	BookingDurationN60  BookingDuration = 60
+)
+
+// Valid indicates whether the value is a known member of the BookingDuration enum.
+func (e BookingDuration) Valid() bool {
+	switch e {
+	case BookingDurationN120:
+		return true
+	case BookingDurationN15:
+		return true
+	case BookingDurationN30:
+		return true
+	case BookingDurationN45:
+		return true
+	case BookingDurationN60:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventTypeDuration.
 const (
 	EventTypeDurationN120 EventTypeDuration = 120
@@ -93,12 +120,17 @@ type ApiError struct {
 
 // Booking defines model for Booking.
 type Booking struct {
+	CreatedAt   time.Time          `json:"createdAt"`
+	Duration    BookingDuration    `json:"duration"`
 	Email       string             `json:"email"`
 	EventTypeId openapi_types.UUID `json:"eventTypeId"`
 	Id          openapi_types.UUID `json:"id"`
 	Name        string             `json:"name"`
 	StartTime   time.Time          `json:"startTime"`
 }
+
+// BookingDuration defines model for Booking.Duration.
+type BookingDuration float32
 
 // BookingInput defines model for BookingInput.
 type BookingInput struct {

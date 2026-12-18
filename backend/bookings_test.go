@@ -41,6 +41,8 @@ func TestCreateBookingWithoutTokenReturnsCreatedObject(t *testing.T) {
 		Email       string `json:"email"`
 		EventTypeID string `json:"eventTypeId"`
 		StartTime   string `json:"startTime"`
+		Duration    int    `json:"duration"`
+		CreatedAt   string `json:"createdAt"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&created); err != nil {
 		t.Fatal(err)
@@ -50,6 +52,9 @@ func TestCreateBookingWithoutTokenReturnsCreatedObject(t *testing.T) {
 	}
 	if created.EventTypeID != consultationID.String() || created.StartTime != "2026-12-18T10:00:00+03:00" {
 		t.Fatalf("created = %+v", created)
+	}
+	if created.Duration != 60 || created.CreatedAt != "2026-12-17T08:00:00+03:00" {
+		t.Fatalf("created = %+v, want duration 60 and createdAt at the moment of booking", created)
 	}
 }
 

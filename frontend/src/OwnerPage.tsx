@@ -122,8 +122,13 @@ function BookingList({
       {bookings.map((booking) => (
         <Paper key={booking.id} className="card" radius="lg">
           <Text fw={600}>{eventTypes.find((eventType) => eventType.id === booking.eventTypeId)?.title}</Text>
-          <Text>{formatLongDate(dayInServerZone(new Date(booking.startTime)))}</Text>
-          <Text>{formatTime(booking.startTime)}</Text>
+          <Text>{booking.duration} минут</Text>
+          <Text>
+            Начало: {formatLongDate(dayInServerZone(new Date(booking.startTime)))}, {formatTime(booking.startTime)}
+          </Text>
+          <Text>
+            Создана: {formatLongDate(dayInServerZone(new Date(booking.createdAt)))}, {formatTime(booking.createdAt)}
+          </Text>
           <Text>{booking.name}</Text>
           <Text>{booking.email}</Text>
         </Paper>
