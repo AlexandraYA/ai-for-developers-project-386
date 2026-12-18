@@ -117,7 +117,7 @@ interface EventsReturn = EventType[]
 ```bash
 Omit<EventType, "id">
 ```
-Ответ: полный список типов событий EventType[]
+Ответ: созданный объект EventType
 
 - **GET список всех бронирований Гостей** (только владелец, с токеном)
 
@@ -138,7 +138,7 @@ interface BookingsReturn = BookingType[]
 ```bash
 Omit<BookingType, "id">
 ```
-Ответ: полный список типов событий BookingType[]
+Ответ: созданный объект BookingType
 
 ## Ограничения приложения
 
