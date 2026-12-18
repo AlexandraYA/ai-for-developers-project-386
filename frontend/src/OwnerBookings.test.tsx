@@ -1,8 +1,7 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
-import { MantineProvider } from '@mantine/core'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api/client'
-import OwnerPage from './OwnerPage'
+import { renderOwnerPage, reply } from './test-utils'
 
 vi.mock('./api/client', () => ({
   api: { GET: vi.fn(), POST: vi.fn() },
@@ -20,18 +19,6 @@ beforeAll(() => {
     },
   )
 })
-
-function reply(value: object) {
-  return value as never
-}
-
-function renderOwnerPage() {
-  return render(
-    <MantineProvider>
-      <OwnerPage />
-    </MantineProvider>,
-  )
-}
 
 function mockOwnerApi(bookings: object[], status = 200) {
   const eventTypes = [{ id: 't1', title: 'Консультация', duration: 60 }]
