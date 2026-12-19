@@ -4,7 +4,7 @@
 
 ## Структура
 
-- `backend/` — Go-модуль (`go.mod` лежит здесь, а не в корне). Один `main.go`: маршруты в `newMux()`, сервер на `:8080`, `GET /api/health`.
+- `backend/` — Go-модуль (`go.mod` лежит здесь, а не в корне). Маршруты собираются в `newMux()` (`main.go`), обработчики и правила вынесены в отдельные файлы `backend/`. Сервер на `:8080`, `GET /api/health`.
 - `frontend/` — Vite + React + TypeScript (шаблон `yarn create vite --template react-ts`). Сервер разработки на `:5173`.
 - `mise.toml` — инструменты, задачи и daemons. `hk.pkl` — конфиг git-хуков.
 - `.github/workflows/hexlet-check.yml` — сгенерирован Хекслетом, не редактируйте, не удаляйте и не переименовывайте (см. README).
@@ -19,6 +19,7 @@
 - При установке Yarn 4.19 дописывает в `frontend/.yarnrc.yml` `approvedGitRepositories: "**"`, `enableScripts: true`, `npmMinimalAgeGate: 0`. Эти строки не нужны: откатывайте файл (`git checkout -- frontend/.yarnrc.yml`) перед коммитом.
 - Фронтенд-тесты: `mise run test` (vitest + Testing Library, окружение jsdom, см. `frontend/vite.config.ts`). Тесты рендерят `App` внутри `MantineProvider`, как в `main.tsx`.
 - Дымовой тест бэкенда: `backend/smoke_test.go`.
+- Контракт API: `contract/main.tsp` (TypeSpec). После правки запустите `mise run contract:generate` и закоммитьте сгенерированный код (`contract/tsp-output`, `backend/api`, `frontend/src/api`). `mise run check` включает `contract-check`, который падает при расхождении.
 
 ## Инструменты и окружение
 
@@ -43,7 +44,7 @@
 
 ## Ветка и коммиты
 
-- Работа ведётся в ветке `main`.
+- Работа ведётся в ветке `main`. Реализация спеки (issue #14) ведётся в интеграционной ветке `spec/booking-calendar`: тикеты сливаются в неё по одному, а в `main` она попадает целиком через PR.
 - Коммиты оформляются по Conventional Commits: `type(scope): description` (scope необязателен), например `feat(backend): add booking endpoint`, `chore(mise): pin pitchfork`.
 - Коммит реализации, который закрывает тикет, ссылается на его номер в конце заголовка, например `feat: запись на свободный слот (#19)`.
 - Каждый push в любую ветку запускает `hexlet-check` (`on.push`), он проверяет проект по секрету `HEXLET_ID`.

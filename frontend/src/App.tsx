@@ -1,7 +1,37 @@
 import { Button, Paper } from '@mantine/core'
+import { useEffect, useState } from 'react'
 import './App.css'
+import { OwnerPage } from './OwnerPage'
+import { BookingConfirm } from './BookingConfirm'
+import { EventTypeList } from './EventTypeList'
+import { SlotPicker } from './SlotPicker'
+import { parseBookRoute, routes } from './routes'
 
-function App() {
+function BookFlow({ eventTypeId, startTime }: { eventTypeId: string; startTime: string | null }) {
+  if (startTime) {
+    return <BookingConfirm eventTypeId={eventTypeId} startTime={startTime} />
+  }
+  return (
+    <SlotPicker
+      eventTypeId={eventTypeId}
+      onContinue={(slot) => {
+        window.location.hash = routes.confirm(eventTypeId, slot.startTime)
+      }}
+    />
+  )
+}
+
+export function App() {
+  const [hash, setHash] = useState(window.location.hash)
+
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  const bookRoute = parseBookRoute(hash)
+
   return (
     <div className="page">
       <header className="header">
@@ -16,12 +46,13 @@ function App() {
             Calendar
           </div>
           <nav className="nav">
-            <a href="#book">Записаться</a>
-            <a href="#upcoming">Предстоящие события</a>
+            <a href={routes.eventTypes()}>Записаться</a>
+            <a href={routes.owner()}>Предстоящие события</a>
           </nav>
         </div>
       </header>
 
+      {hash === routes.owner() ? <OwnerPage /> : <>
       <main className="wrap hero">
         <section>
           <span className="eyebrow">Быстрая запись на звонок</span>
@@ -35,6 +66,9 @@ function App() {
             color="orange"
             size="lg"
             radius="md"
+            onClick={() => {
+              window.location.hash = routes.eventTypes()
+            }}
             rightSection={
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M5 12h14M13 6l6 6-6 6" />
@@ -48,14 +82,25 @@ function App() {
         <Paper className="card" radius="lg">
           <h2>Что доступно прямо сейчас</h2>
           <ul>
-            <li>• Слоты по 30, 45, 60 и 2 часа.</li>
+            <li>• Слоты по 15, 30, 45, 60 и 120 минут.</li>
             <li>• Проверка конфликта при бронировании.</li>
             <li>• Просмотр предстоящих событий в отдельном разделе.</li>
           </ul>
         </Paper>
       </main>
+
+      <section id="book" className="wrap">
+        {bookRoute ? (
+          <BookFlow key={hash} eventTypeId={bookRoute.eventTypeId} startTime={bookRoute.startTime} />
+        ) : (
+          <>
+            <h2>Выберите тип события</h2>
+            <EventTypeList />
+          </>
+        )}
+      </section>
+      </>}
     </div>
   )
 }
 
-export default App
