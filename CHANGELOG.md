@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0](https://github.com/AlexandraYA/ai-for-developers-project-386/compare/v1.0.0...v1.1.0) (2026-12-20)
+
+
+### Features
+
+* **backend:** порт из PORT и раздача статики фронтенда ([0ef0bdf](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/0ef0bdf32a3dd7dd6ddfb9e2570fb2202758f38c))
+* **docker:** корневой Dockerfile для одного контейнера ([970c9ff](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/970c9ffca48e5296f30987dd1944020f525e5f76))
+* корневой Dockerfile, порт из PORT и раздача статики ([00d0b0f](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/00d0b0fd5a2ca35d487a27d9fc317fbded02878e))
+
 ## 1.0.0 (2026-12-20)
 
 
