@@ -33,6 +33,10 @@ description = "Run frontend unit tests"
 wait_for = ["contract-check"]
 run = "cd frontend && mise exec -- yarn test"
 
+[tasks.e2e]
+description = "Run browser tests: start backend and frontend, then drive the booking scenario. Needs OWNER_LOGIN and OWNER_PASSWORD. Not part of check"
+run = "cd frontend && mise exec -- yarn playwright test --config e2e/playwright.config.ts"
+
 [tasks."contract:generate"]
 description = "Compile the TypeSpec contract and regenerate OpenAPI, backend and frontend code"
 run = [
