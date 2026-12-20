@@ -1,0 +1,9 @@
+.git
+worktrees
+**/node_modules
+**/dist
+tmp
+**/*.test.*
+e2e
+**/playwright-report
+**/test-results
