@@ -18,6 +18,6 @@ FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 COPY --from=backend /out/app /app/app
 COPY --from=frontend /app/dist /app/static
-ENV PORT=8080 STATIC_DIR=/app/static
+ENV PORT=8080 STATIC_DIR=/app/static OWNER_LOGIN=owner-test OWNER_PASSWORD=p1a2s3s4
 EXPOSE 8080
 ENTRYPOINT ["/app/app"]
