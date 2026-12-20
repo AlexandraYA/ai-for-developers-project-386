@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"ai-for-developers-project-386/backend/api"
@@ -30,6 +31,15 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Println("backend listening on :8080")
-	log.Fatal(http.ListenAndServe(":8080", newMux(owner)))
+	addr := listenAddr()
+	log.Println("backend listening on", addr)
+	log.Fatal(http.ListenAndServe(addr, newHandler(owner, os.Getenv("STATIC_DIR"))))
+}
+
+func listenAddr() string {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	return ":" + port
 }
