@@ -1,0 +1,22 @@
+package main
+
+import "testing"
+
+func TestListenAddr(t *testing.T) {
+	tests := []struct {
+		name string
+		port string
+		want string
+	}{
+		{name: "default when PORT unset", port: "", want: ":8080"},
+		{name: "from PORT", port: "9000", want: ":9000"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("PORT", tt.port)
+			if got := listenAddr(); got != tt.want {
+				t.Fatalf("listenAddr() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

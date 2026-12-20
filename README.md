@@ -25,6 +25,17 @@ git clone https://github.com/AlexandraYA/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
 ```
 
+## Запуск в Docker
+
+Корневой `Dockerfile` собирает фронтенд и бэкенд в один образ. Бэкенд отдаёт собранный фронтенд и API с одного порта.
+
+```bash
+docker build -t app .
+docker run -e PORT=8080 -e OWNER_LOGIN=... -e OWNER_PASSWORD=... -p 8080:8080 app
+```
+
+Порт задаётся переменной `PORT`. Если она не задана, сервер слушает `8080`. Контейнер слушает `PORT` на всех интерфейсах, поэтому при смене порта меняйте и `-e PORT`, и правую часть `-p`.
+
 ## Использование
 
 <!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
