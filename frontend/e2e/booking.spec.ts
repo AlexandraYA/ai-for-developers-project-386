@@ -25,7 +25,22 @@ test('гость бронирует встречу, владелец видит 
   await page.getByText(title, { exact: true }).locator('..').getByRole('button', { name: 'Выбрать' }).click()
 
   await page.getByRole('heading', { name: 'Календарь' }).waitFor()
-  await page.getByRole('button', { name: /, \d+ [а-я]+$/, disabled: false }).nth(1).click()
+  await expect
+    .poll(async () => {
+      const active = await page.locator('.calendar-day:not([disabled])').count()
+      const counted = await page.locator('.calendar-day:not([disabled]) .calendar-count').count()
+      return active > 0 && active === counted
+    }, { message: 'счётчики свободных слотов не загрузились' })
+    .toBe(true)
+
+  const freeDays = page
+    .getByRole('button', { name: /, \d+ [а-я]+$/, disabled: false })
+    .filter({ has: page.locator('.calendar-count').filter({ hasText: /^[1-9]\d* св\.$/ }) })
+  if ((await freeDays.count()) === 0) {
+    await page.getByRole('button', { name: 'Следующий месяц' }).click()
+  }
+  expect(await freeDays.count(), 'в окне записи нет дня со свободными слотами: проверьте данные, а не код').toBeGreaterThan(0)
+  await freeDays.first().click()
 
   await page.getByRole('button', { name: /^\d{2}:\d{2} - /, disabled: false }).first().click()
   await page.getByRole('button', { name: 'Продолжить' }).click()

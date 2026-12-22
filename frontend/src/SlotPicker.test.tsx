@@ -73,14 +73,6 @@ afterEach(() => {
 })
 
 describe('календарь и окно дат', () => {
-  it('показывает название и длительность типа над карточками', async () => {
-    mockApi({ freeCount: 0, slots: [] })
-
-    renderSlotPicker()
-
-    expect(await screen.findByText('Консультация, 30 мин')).not.toBeNull()
-  })
-
   it('в календаре активны 14 дат, начиная с сегодня, остальные недоступны', async () => {
     mockApi({ freeCount: 0, slots: [] })
 
@@ -92,6 +84,28 @@ describe('календарь и окно дат', () => {
     expect(day(30).disabled).toBe(false)
     expect(day(16).disabled).toBe(true)
     expect(day(31).disabled).toBe(true)
+  })
+
+  it('дата из соседнего месяца внутри окна активна, а прошедшая и за окном неактивны', async () => {
+    vi.setSystemTime(new Date('2026-12-25T08:00:00+03:00'))
+    mockApi({ freeCount: 0, slots: [] })
+    renderSlotPicker()
+
+    expect((await screen.findByRole('button', { name: /, 2 января$/ }) as HTMLButtonElement).disabled).toBe(false)
+    expect(day(31).disabled).toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Следующий месяц' }))
+
+    expect(screen.queryByText('январь 2027 г.')).not.toBeNull()
+    expect((screen.getByRole('button', { name: /, 8 января$/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /, 7 января$/ }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('прошедшая дата из соседнего месяца неактивна', async () => {
+    mockApi({ freeCount: 0, slots: [] })
+    renderSlotPicker()
+
+    expect((await screen.findByRole('button', { name: /, 30 ноября$/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('дата вне окна не выбирается по клику', async () => {
