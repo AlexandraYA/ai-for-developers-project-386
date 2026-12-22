@@ -1,7 +1,7 @@
 import { Button, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
 import { api } from './api/client'
-import { useEventType, useSlots } from './hooks'
+import { useDayCounts, useEventType } from './hooks'
 import { dayInServerZone, formatLongDate, formatTime } from './format'
 import { routes } from './routes'
 
@@ -29,7 +29,9 @@ function validate(name: string, email: string): FormErrors {
 export function BookingConfirm({ eventTypeId, startTime }: { eventTypeId: string; startTime: string }) {
   const date = dayInServerZone(new Date(startTime))
   const eventType = useEventType(eventTypeId)
-  const { data: day, failed: slotsFailed } = useSlots(eventTypeId, date)
+  const [reloadKey, setReloadKey] = useState(0)
+  const { counts, failed: countsFailed } = useDayCounts(eventTypeId, reloadKey)
+  const freeCount = counts[date]
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [errors, setErrors] = useState<FormErrors>({})
@@ -60,6 +62,7 @@ export function BookingConfirm({ eventTypeId, startTime }: { eventTypeId: string
       })
       if (data) {
         setConfirmed(true)
+        setReloadKey((key) => key + 1)
         setFormError(null)
       } else {
         setFormError(error?.message ?? 'Не удалось подтвердить бронь')
@@ -77,8 +80,8 @@ export function BookingConfirm({ eventTypeId, startTime }: { eventTypeId: string
         {eventType.description && <Text c="dimmed">{eventType.description}</Text>}
         <Text fw={600}>{formatLongDate(date)}</Text>
         <Text fw={600}>{formatTime(startTime)}</Text>
-        {day && <Text>Свободных слотов: {day.freeCount}</Text>}
-        {slotsFailed && <Text c="red">Не удалось загрузить слоты</Text>}
+        {freeCount !== undefined && <Text>Свободных слотов: {freeCount}</Text>}
+        {countsFailed && <Text c="red">Не удалось загрузить слоты</Text>}
       </Paper>
 
       <Paper className="card" radius="lg">

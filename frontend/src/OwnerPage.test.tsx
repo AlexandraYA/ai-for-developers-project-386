@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api/client'
 import { renderOwnerPage, reply } from './test-utils'
@@ -78,6 +78,43 @@ describe('вход владельца', () => {
 
     expect(await screen.findByRole('heading', { name: 'Типы событий' })).not.toBeNull()
     expect(localStorage.getItem('ownerToken')).toBe('abc')
+  })
+})
+
+describe('колонки страницы', () => {
+  it('форма и список типов слева, предстоящие события справа', async () => {
+    localStorage.setItem('ownerToken', 'abc')
+    getMock.mockImplementation((async (path: string) => {
+      if (path === '/api/bookings') return reply({ data: [], response: new Response(null, { status: 200 }) })
+      return reply({ data: [{ id: 't1', title: 'Консультация', duration: 30 }], response: new Response(null, { status: 200 }) })
+    }) as never)
+    renderOwnerPage()
+
+    const typesTitle = await screen.findByRole('heading', { name: 'Типы событий' })
+    const bookingsTitle = await screen.findByRole('heading', { name: 'Предстоящие события' })
+    const left = typesTitle.closest('.owner-column') as HTMLElement
+    const right = bookingsTitle.closest('.owner-column') as HTMLElement
+
+    expect(left).not.toBe(right)
+    expect(within(left).getByLabelText('Название')).not.toBeNull()
+    expect(within(left).queryByText('Консультация')).not.toBeNull()
+    expect(right.contains(typesTitle)).toBe(false)
+  })
+
+  it('заголовок «Типы событий» стоит над списком, после формы', async () => {
+    localStorage.setItem('ownerToken', 'abc')
+    getMock.mockImplementation((async (path: string) => {
+      if (path === '/api/bookings') return reply({ data: [], response: new Response(null, { status: 200 }) })
+      return reply({ data: [{ id: 't1', title: 'Консультация', duration: 30 }], response: new Response(null, { status: 200 }) })
+    }) as never)
+    renderOwnerPage()
+
+    const typesTitle = await screen.findByRole('heading', { name: 'Типы событий' })
+    const input = screen.getByLabelText('Название')
+    const card = await screen.findByText('Консультация')
+
+    expect(input.compareDocumentPosition(typesTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(typesTitle.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 

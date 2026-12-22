@@ -28,36 +28,29 @@ export function useEventType(eventTypeId: string) {
   return state?.eventTypeId === eventTypeId ? state.eventType : undefined
 }
 
-export function useDayCounts(eventTypeId: string, dates: string[]) {
-  const datesKey = dates.join(',')
-  const key = `${eventTypeId}|${datesKey}`
-  const [state, setState] = useState<{ key: string; counts: Record<string, number> }>()
+export function useDayCounts(eventTypeId: string, reloadKey = 0) {
+  const key = `${eventTypeId}|${reloadKey}`
+  const [state, setState] = useState<{ key: string; counts?: Record<string, number> }>()
 
   useEffect(() => {
     let ignore = false
 
-    async function load() {
-      for (const date of datesKey.split(',')) {
-        const { data } = await api.GET('/api/event-types/{id}/slots', {
-          params: { path: { id: eventTypeId }, query: { date } },
-        })
-        if (ignore) return
-        const free = (data?.slots ?? []).filter((slot) => !slot.disabled).length
-        setState((previous) => ({
-          key,
-          counts: { ...(previous?.key === key ? previous.counts : {}), [date]: free },
-        }))
-      }
-    }
-
-    load().catch(() => {})
+    api
+      .GET('/api/event-types/{id}/availability', { params: { path: { id: eventTypeId } } })
+      .then(({ data }) => {
+        if (!ignore) setState({ key, counts: data && Object.fromEntries(data.map((day) => [day.date, day.freeCount])) })
+      })
+      .catch(() => {
+        if (!ignore) setState({ key })
+      })
 
     return () => {
       ignore = true
     }
-  }, [eventTypeId, datesKey, key])
+  }, [eventTypeId, key])
 
-  return state?.key === key ? state.counts : {}
+  if (state?.key !== key) return { counts: {}, failed: false }
+  return { counts: state.counts ?? {}, failed: state.counts === undefined }
 }
 
 export function useSlots(eventTypeId: string, date: string | null) {
