@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0](https://github.com/AlexandraYA/ai-for-developers-project-386/compare/v1.2.0...v1.3.0) (2026-12-22)
+
+
+### Features
+
+* **frontend:** логотип в шапке ведёт на главную ([#37](https://github.com/AlexandraYA/ai-for-developers-project-386/issues/37)) ([6ef2fd2](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/6ef2fd2b595fd1597e9595d8bd2f800bdbfd06ef))
+* гонка и счётчики по дням одним запросом, две колонки владельца ([#32](https://github.com/AlexandraYA/ai-for-developers-project-386/issues/32), [#33](https://github.com/AlexandraYA/ai-for-developers-project-386/issues/33), [#34](https://github.com/AlexandraYA/ai-for-developers-project-386/issues/34)) ([e6f0dbc](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/e6f0dbcf7a58d84f09af7c72f5f81ce85126c07a))
+
 ## [1.2.0](https://github.com/AlexandraYA/ai-for-developers-project-386/compare/v1.1.0...v1.2.0) (2026-12-22)
 
 
