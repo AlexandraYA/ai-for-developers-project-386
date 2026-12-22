@@ -24,11 +24,10 @@ test('гость бронирует встречу, владелец видит 
   await page.getByRole('button', { name: 'Записаться' }).click()
   await page.getByText(title, { exact: true }).locator('..').getByRole('button', { name: 'Выбрать' }).click()
 
-  const dateCard = page.getByRole('heading', { name: 'Выберите дату' }).locator('..')
-  await dateCard.getByRole('button').nth(1).click()
+  await page.getByRole('heading', { name: 'Календарь' }).waitFor()
+  await page.getByRole('button', { name: /, \d+ [а-я]+$/, disabled: false }).nth(1).click()
 
-  const slotCard = page.getByRole('heading', { name: 'Свободное время' }).locator('..')
-  await slotCard.getByRole('button', { name: /^\d{2}:\d{2}$/, disabled: false }).first().click()
+  await page.getByRole('button', { name: /^\d{2}:\d{2} - /, disabled: false }).first().click()
   await page.getByRole('button', { name: 'Продолжить' }).click()
 
   await page.getByLabel('Имя').fill('Гость E2E')

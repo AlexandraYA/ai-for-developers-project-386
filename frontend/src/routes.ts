@@ -6,6 +6,10 @@ export const routes = {
   owner: () => '#owner',
 }
 
+export function isBookPage(hash: string) {
+  return hash === routes.eventTypes() || hash.startsWith('#book/')
+}
+
 export function parseBookRoute(hash: string) {
   if (!hash.startsWith('#book/')) return null
   const [eventTypeId, startTime] = hash.slice('#book/'.length).split('/')
