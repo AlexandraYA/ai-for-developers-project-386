@@ -108,6 +108,25 @@ func (s *server) ListEventTypeSlots(_ context.Context, req api.ListEventTypeSlot
 	return api.ListEventTypeSlots200JSONResponse{FreeCount: freeCount, Slots: slots}, nil
 }
 
+func (s *server) ListEventTypeAvailability(_ context.Context, req api.ListEventTypeAvailabilityRequestObject) (api.ListEventTypeAvailabilityResponseObject, error) {
+	now := s.now().In(bookingZone)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	eventType, ok := s.findEventType(req.Id)
+	if !ok {
+		return api.ListEventTypeAvailability400JSONResponse{Message: "Тип события не найден"}, nil
+	}
+
+	days := make(api.ListEventTypeAvailability200JSONResponse, 0, bookingDays)
+	for i := range bookingDays {
+		day := dayStart(now).AddDate(0, 0, i)
+		_, freeCount := buildSlots(day, int(eventType.Duration), now, s.bookings)
+		days = append(days, api.DayAvailability{Date: day.Format(time.DateOnly), FreeCount: freeCount})
+	}
+	return days, nil
+}
+
 func (s *server) CreateBooking(_ context.Context, req api.CreateBookingRequestObject) (api.CreateBookingResponseObject, error) {
 	if req.Body == nil {
 		return api.CreateBooking400JSONResponse{Message: "Некорректное тело запроса"}, nil

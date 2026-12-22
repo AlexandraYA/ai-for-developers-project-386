@@ -37,7 +37,7 @@ export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; o
 
   const eventType = useEventType(eventTypeId)
   const { data: day, failed } = useSlots(eventTypeId, date)
-  const counts = useDayCounts(eventTypeId, windowDates)
+  const { counts } = useDayCounts(eventTypeId)
 
   useEffect(() => {
     const timer = setInterval(() => setToday(dayInServerZone(new Date())), CLOCK_TICK_MS)
