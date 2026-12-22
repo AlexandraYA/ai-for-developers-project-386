@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0](https://github.com/AlexandraYA/ai-for-developers-project-386/compare/v1.1.0...v1.2.0) (2026-12-22)
+
+
+### Features
+
+* **frontend:** вынести запись на отдельную страницу ([#29](https://github.com/AlexandraYA/ai-for-developers-project-386/issues/29)) ([a0dcce6](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/a0dcce68b13d017869a356698354fccbf73d3dce))
+* **frontend:** правки страницы записи по макету ([#29](https://github.com/AlexandraYA/ai-for-developers-project-386/issues/29)) ([01e76b6](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/01e76b6d788ad0c241a281a63939c8a64ed75769))
+* **frontend:** страница записи на звонок ([#29](https://github.com/AlexandraYA/ai-for-developers-project-386/issues/29)) ([21a68e0](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/21a68e0e8786200300d93cdcfb1213cb07b9bf66))
+
 ## [1.1.0](https://github.com/AlexandraYA/ai-for-developers-project-386/compare/v1.0.0...v1.1.0) (2026-12-20)
 
 
