@@ -1,39 +1,43 @@
 import { Button, Group, Paper, SimpleGrid, Text, Title } from '@mantine/core'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { components } from './api/schema.gen'
-import { useEventType, useSlots } from './hooks'
-import { dayInServerZone, formatLongDate, formatTime } from './format'
+import { useDayCounts, useEventType, useSlots } from './hooks'
+import { MonthCalendar } from './MonthCalendar'
+import { addDays, dayInServerZone, formatLongDate, formatTime } from './format'
 
 type Slot = components['schemas']['Slot']
 
 const WINDOW_DAYS = 14
 const CLOCK_TICK_MS = 60_000
 
-function addDays(date: string, days: number) {
-  const next = new Date(`${date}T00:00:00Z`)
-  next.setUTCDate(next.getUTCDate() + days)
-  return next.toISOString().slice(0, 10)
+function formatSlotRange(slot: Slot) {
+  return `${formatTime(slot.startTime)} - ${formatTime(slot.endTime)}`
 }
 
-function formatShortDate(date: string) {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString('ru-RU', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  })
+function InfoBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="info-block">
+      <Text fw={600} size="sm">
+        {title}
+      </Text>
+      {children}
+    </div>
+  )
 }
 
 export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; onContinue: (slot: Slot) => void }) {
   const [today, setToday] = useState(() => dayInServerZone(new Date()))
-  const dates = Array.from({ length: WINDOW_DAYS }, (_, index) => addDays(today, index))
+  const [month, setMonth] = useState(() => today.slice(0, 7))
+  const windowDates = Array.from({ length: WINDOW_DAYS }, (_, index) => addDays(today, index))
+  const isSelectable = (candidate: string) => windowDates.includes(candidate)
 
   const [chosenDate, setChosenDate] = useState<string | null>(null)
-  const date = chosenDate && dates.includes(chosenDate) ? chosenDate : null
+  const date = chosenDate && isSelectable(chosenDate) ? chosenDate : null
   const [selected, setSelected] = useState<Slot | null>(null)
 
   const eventType = useEventType(eventTypeId)
   const { data: day, failed } = useSlots(eventTypeId, date)
+  const counts = useDayCounts(eventTypeId, windowDates)
 
   useEffect(() => {
     const timer = setInterval(() => setToday(dayInServerZone(new Date())), CLOCK_TICK_MS)
@@ -49,7 +53,7 @@ export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; o
   }
 
   function chooseDate(next: string) {
-    if (!dates.includes(next)) return
+    if (!isSelectable(next)) return
     setChosenDate(next)
     setSelected(null)
   }
@@ -60,58 +64,67 @@ export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; o
   }
 
   return (
-    <SimpleGrid cols={{ base: 1, md: 3 }}>
-      <Paper className="card" radius="lg">
-        <Title order={2}>{eventType.title}</Title>
-        <Text>{eventType.duration} мин</Text>
-        {eventType.description && <Text c="dimmed">{eventType.description}</Text>}
-        {date && <Text fw={600}>{formatLongDate(date)}</Text>}
-        {day && <Text>Свободных слотов: {day.freeCount}</Text>}
-      </Paper>
-
-      <Paper className="card" radius="lg">
-        <Title order={2}>Выберите дату</Title>
-        <SimpleGrid cols={2}>
-          {dates.map((item) => (
-            <Button
-              key={item}
-              color="orange"
-              variant={item === date ? 'filled' : 'light'}
-              onClick={() => chooseDate(item)}
-            >
-              {formatShortDate(item)}
-            </Button>
-          ))}
-        </SimpleGrid>
-      </Paper>
-
-      {date && (
+    <>
+      <SimpleGrid className="book-cards" cols={{ base: 1, md: 3 }}>
         <Paper className="card" radius="lg">
-          <Title order={2}>Свободное время</Title>
-          {failed ? (
+          <Title order={2}>Информация</Title>
+          <InfoBlock title="Выбранная дата">
+            <Text>{date ? formatLongDate(date) : 'Дата не выбрана'}</Text>
+          </InfoBlock>
+          <InfoBlock title="Выбранное время">
+            <Text>{selected ? formatSlotRange(selected) : 'Время не выбрано'}</Text>
+          </InfoBlock>
+          <InfoBlock title="Свободно">
+            <Text>{day?.freeCount ?? 0}</Text>
+          </InfoBlock>
+          <InfoBlock title="Длительности в дне">
+            <Text>{eventType.duration} мин</Text>
+            {(!date || (day && day.slots.length === 0)) && <Text>Нет слотов на этот день</Text>}
+          </InfoBlock>
+        </Paper>
+
+        <Paper className="card" radius="lg">
+          <Title order={2}>Календарь</Title>
+          <MonthCalendar
+            month={month}
+            selected={date}
+            counts={counts}
+            isSelectable={isSelectable}
+            onMonthChange={setMonth}
+            onSelect={chooseDate}
+          />
+        </Paper>
+
+        <Paper className="card" radius="lg">
+          <Title order={2}>Статус слотов</Title>
+          {!date ? (
+            <Text c="dimmed">Выберите дату в календаре.</Text>
+          ) : failed ? (
             <Text c="red">Не удалось загрузить слоты</Text>
           ) : !day ? (
             <Text>Загружаем слоты...</Text>
           ) : (
-            <SimpleGrid cols={3}>
-              {day.slots.map((slot) => (
-                <Button
-                  key={slot.startTime}
-                  color="orange"
-                  disabled={slot.disabled}
-                  variant={selected?.startTime === slot.startTime ? 'filled' : 'default'}
-                  onClick={() => setSelected(slot)}
-                >
-                  {formatTime(slot.startTime)}
-                </Button>
-              ))}
-            </SimpleGrid>
+            <ul className="slot-list">
+              {day.slots.map((slot) => {
+                const isSelected = selected?.startTime === slot.startTime
+                const className = ['slot-item', slot.disabled && 'is-busy', isSelected && 'is-selected'].filter(Boolean).join(' ')
+                return (
+                  <li key={slot.startTime}>
+                    <button type="button" className={className} disabled={slot.disabled} onClick={() => setSelected(slot)}>
+                      <span>{formatSlotRange(slot)}</span>
+                      <span className="slot-status">{slot.disabled ? 'Занято' : 'Свободно'}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
           )}
-          <Group mt="md">
+          <Group mt="auto" pt="md">
             <Button variant="default" onClick={back}>
               Назад
             </Button>
             <Button
+              className="continue"
               color="orange"
               disabled={!selected}
               onClick={() => {
@@ -122,7 +135,7 @@ export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; o
             </Button>
           </Group>
         </Paper>
-      )}
-    </SimpleGrid>
+      </SimpleGrid>
+    </>
   )
 }
