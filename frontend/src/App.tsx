@@ -1,25 +1,9 @@
 import { Button, Paper } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import './App.css'
+import { BookPage } from './BookPage'
 import { OwnerPage } from './OwnerPage'
-import { BookingConfirm } from './BookingConfirm'
-import { EventTypeList } from './EventTypeList'
-import { SlotPicker } from './SlotPicker'
-import { parseBookRoute, routes } from './routes'
-
-function BookFlow({ eventTypeId, startTime }: { eventTypeId: string; startTime: string | null }) {
-  if (startTime) {
-    return <BookingConfirm eventTypeId={eventTypeId} startTime={startTime} />
-  }
-  return (
-    <SlotPicker
-      eventTypeId={eventTypeId}
-      onContinue={(slot) => {
-        window.location.hash = routes.confirm(eventTypeId, slot.startTime)
-      }}
-    />
-  )
-}
+import { isBookPage, routes } from './routes'
 
 export function App() {
   const [hash, setHash] = useState(window.location.hash)
@@ -30,7 +14,8 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  const bookRoute = parseBookRoute(hash)
+  const onBook = isBookPage(hash)
+  const onOwner = hash === routes.owner()
 
   return (
     <div className="page">
@@ -46,61 +31,57 @@ export function App() {
             Calendar
           </div>
           <nav className="nav">
-            <a href={routes.eventTypes()}>Записаться</a>
-            <a href={routes.owner()}>Предстоящие события</a>
+            <a href={routes.eventTypes()} className={onBook ? 'is-active' : undefined} aria-current={onBook ? 'page' : undefined}>
+              Записаться
+            </a>
+            <a href={routes.owner()} className={onOwner ? 'is-active' : undefined} aria-current={onOwner ? 'page' : undefined}>
+              Предстоящие события
+            </a>
           </nav>
         </div>
       </header>
 
-      {hash === routes.owner() ? <OwnerPage /> : <>
-      <main className="wrap hero">
-        <section>
-          <span className="eyebrow">Быстрая запись на звонок</span>
-          <h1 className="title">Calendar</h1>
-          <p className="lead">
-            Один экран, понятные слоты, быстрая бронь. Выберите время и
-            запишитесь на звонок без лишних шагов.
-          </p>
-          <Button
-            className="cta"
-            color="orange"
-            size="lg"
-            radius="md"
-            onClick={() => {
-              window.location.hash = routes.eventTypes()
-            }}
-            rightSection={
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            }
-          >
-            Записаться
-          </Button>
-        </section>
+      {onOwner ? (
+        <OwnerPage />
+      ) : onBook ? (
+        <BookPage hash={hash} />
+      ) : (
+        <main className="wrap hero">
+          <section>
+            <span className="eyebrow">Быстрая запись на звонок</span>
+            <h1 className="title">Calendar</h1>
+            <p className="lead">
+              Один экран, понятные слоты, быстрая бронь. Выберите время и
+              запишитесь на звонок без лишних шагов.
+            </p>
+            <Button
+              className="cta"
+              color="orange"
+              size="lg"
+              radius="md"
+              onClick={() => {
+                window.location.hash = routes.eventTypes()
+              }}
+              rightSection={
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              }
+            >
+              Записаться
+            </Button>
+          </section>
 
-        <Paper className="card" radius="lg">
-          <h2>Что доступно прямо сейчас</h2>
-          <ul>
-            <li>• Слоты по 15, 30, 45, 60 и 120 минут.</li>
-            <li>• Проверка конфликта при бронировании.</li>
-            <li>• Просмотр предстоящих событий в отдельном разделе.</li>
-          </ul>
-        </Paper>
-      </main>
-
-      <section id="book" className="wrap">
-        {bookRoute ? (
-          <BookFlow key={hash} eventTypeId={bookRoute.eventTypeId} startTime={bookRoute.startTime} />
-        ) : (
-          <>
-            <h2>Выберите тип события</h2>
-            <EventTypeList />
-          </>
-        )}
-      </section>
-      </>}
+          <Paper className="card" radius="lg">
+            <h2>Что доступно прямо сейчас</h2>
+            <ul>
+              <li>• Слоты по 15, 30, 45, 60 и 120 минут.</li>
+              <li>• Проверка конфликта при бронировании.</li>
+              <li>• Просмотр предстоящих событий в отдельном разделе.</li>
+            </ul>
+          </Paper>
+        </main>
+      )}
     </div>
   )
 }
-

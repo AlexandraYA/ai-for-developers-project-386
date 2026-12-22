@@ -40,8 +40,13 @@ function mockEventTypesFailure() {
   })
 }
 
+const consultationId = '3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60'
 
 describe('стартовая страница', () => {
+  afterEach(() => {
+    window.location.hash = ''
+  })
+
   it('показывает заголовок Calendar', () => {
     renderApp()
 
@@ -57,32 +62,60 @@ describe('стартовая страница', () => {
     ).not.toBeNull()
   })
 
+  it('ссылка «Записаться» в шапке ведёт на страницу записи', () => {
+    renderApp()
+
+    expect(screen.getByRole('link', { name: 'Записаться' }).getAttribute('href')).toBe('#book')
+  })
+
   it('показывает кнопку «Записаться» в hero-секции', () => {
     renderApp()
 
     expect(screen.queryByRole('button', { name: 'Записаться' })).not.toBeNull()
   })
+
+  it('на главной нет записи: ни типов событий, ни календаря', async () => {
+    mockEventTypes([{ id: consultationId, title: 'Консультация', duration: 30, description: '' }])
+
+    renderApp()
+
+    expect(screen.queryByRole('heading', { name: 'Выберите тип события' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Календарь' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Выбрать' })).toBeNull()
+  })
 })
 
-describe('запись на слот', () => {
+describe('страница записи', () => {
   afterEach(() => {
     window.location.hash = ''
     vi.useRealTimers()
   })
 
-  it('кнопка «Записаться» в hero открывает список типов событий', async () => {
+  it('кнопка «Записаться» на главной открывает страницу записи с типами событий', async () => {
     mockEventTypes([])
     renderApp()
 
     fireEvent.click(screen.getByRole('button', { name: 'Записаться' }))
 
+    expect(window.location.hash).toBe('#book')
+    expect(await screen.findByRole('heading', { name: 'Запись на звонок' })).not.toBeNull()
     expect(await screen.findByRole('heading', { name: 'Выберите тип события' })).not.toBeNull()
   })
 
-  it('кнопка «Выбрать» у типа открывает выбор даты и слота', async () => {
+  it('ссылка «Записаться» в шапке подсвечена на странице записи', () => {
+    window.location.hash = '#book'
+    mockEventTypes([])
+    renderApp()
+
+    expect(screen.getByRole('link', { name: 'Записаться' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Предстоящие события' }).getAttribute('aria-current')).toBeNull()
+  })
+
+  it('кнопка «Выбрать» у типа открывает календарь', async () => {
+    window.location.hash = '#book'
     mockEventTypes([
       {
-        id: '3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60',
+        id: consultationId,
         title: 'Консультация',
         duration: 30,
         description: '',
@@ -92,17 +125,16 @@ describe('запись на слот', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Выбрать' }))
 
-    expect(await screen.findByRole('heading', { name: 'Выберите дату' })).not.toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Календарь' })).not.toBeNull()
   })
 
   it('«Продолжить» после выбора слота открывает подтверждение брони', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-17T08:00:00+03:00'))
-    const eventTypeId = '3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60'
     vi.spyOn(api, 'GET').mockImplementation((async (path: string) => {
       if (path === '/api/event-types') {
         return {
-          data: [{ id: eventTypeId, title: 'Консультация', duration: 30, description: '' }],
+          data: [{ id: consultationId, title: 'Консультация', duration: 30, description: '' }],
           response: new Response(),
         }
       }
@@ -117,23 +149,31 @@ describe('запись на слот', () => {
         response: new Response(),
       }
     }) as never)
-    window.location.hash = `book/${eventTypeId}`
+    window.location.hash = `book/${consultationId}`
     renderApp()
 
-    fireEvent.click(await screen.findByRole('button', { name: /18 дек/ }))
-    fireEvent.click(await screen.findByRole('button', { name: '10:00' }))
+    fireEvent.click(await screen.findByRole('button', { name: /, 18 декабря$/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^10:00 - 10:30/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
 
     expect(await screen.findByRole('heading', { name: 'Ваши данные' })).not.toBeNull()
-    expect(window.location.hash).toBe(`#book/${eventTypeId}/2026-12-18T10%3A00%3A00%2B03%3A00`)
+    expect(window.location.hash).toBe(`#book/${consultationId}/2026-12-18T10%3A00%3A00%2B03%3A00`)
   })
 })
 
 describe('список типов событий', () => {
+  beforeEach(() => {
+    window.location.hash = '#book'
+  })
+
+  afterEach(() => {
+    window.location.hash = ''
+  })
+
   it('показывает название и длительность каждого типа без входа', async () => {
     const get = mockEventTypes([
       {
-        id: '3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60',
+        id: consultationId,
         title: 'Консультация',
         duration: 30,
         description: '',

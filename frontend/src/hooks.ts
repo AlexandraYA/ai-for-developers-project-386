@@ -28,6 +28,38 @@ export function useEventType(eventTypeId: string) {
   return state?.eventTypeId === eventTypeId ? state.eventType : undefined
 }
 
+export function useDayCounts(eventTypeId: string, dates: string[]) {
+  const datesKey = dates.join(',')
+  const key = `${eventTypeId}|${datesKey}`
+  const [state, setState] = useState<{ key: string; counts: Record<string, number> }>()
+
+  useEffect(() => {
+    let ignore = false
+
+    async function load() {
+      for (const date of datesKey.split(',')) {
+        const { data } = await api.GET('/api/event-types/{id}/slots', {
+          params: { path: { id: eventTypeId }, query: { date } },
+        })
+        if (ignore) return
+        const free = (data?.slots ?? []).filter((slot) => !slot.disabled).length
+        setState((previous) => ({
+          key,
+          counts: { ...(previous?.key === key ? previous.counts : {}), [date]: free },
+        }))
+      }
+    }
+
+    load().catch(() => {})
+
+    return () => {
+      ignore = true
+    }
+  }, [eventTypeId, datesKey, key])
+
+  return state?.key === key ? state.counts : {}
+}
+
 export function useSlots(eventTypeId: string, date: string | null) {
   const [state, setState] = useState<{ date: string; data?: DaySlots; failed: boolean }>()
 
