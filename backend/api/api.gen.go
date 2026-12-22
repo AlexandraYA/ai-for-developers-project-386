@@ -140,6 +140,12 @@ type BookingInput struct {
 	StartTime   time.Time          `json:"startTime"`
 }
 
+// DayAvailability defines model for DayAvailability.
+type DayAvailability struct {
+	Date      string `json:"date"`
+	FreeCount int32  `json:"freeCount"`
+}
+
 // DaySlots defines model for DaySlots.
 type DaySlots struct {
 	FreeCount int32  `json:"freeCount"`
@@ -234,6 +240,9 @@ type ServerInterface interface {
 
 	// (POST /api/event-types)
 	CreateEventType(w http.ResponseWriter, r *http.Request, params CreateEventTypeParams)
+
+	// (GET /api/event-types/{id}/availability)
+	ListEventTypeAvailability(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 
 	// (GET /api/event-types/{id}/slots)
 	ListEventTypeSlots(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ListEventTypeSlotsParams)
@@ -366,6 +375,32 @@ func (siw *ServerInterfaceWrapper) CreateEventType(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateEventType(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEventTypeAvailability operation middleware
+func (siw *ServerInterfaceWrapper) ListEventTypeAvailability(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEventTypeAvailability(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -556,6 +591,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/bookings", wrapper.CreateBooking)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/event-types", wrapper.ListEventTypes)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/event-types", wrapper.CreateEventType)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/event-types/{id}/availability", wrapper.ListEventTypeAvailability)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/event-types/{id}/slots", wrapper.ListEventTypeSlots)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/health", wrapper.GetHealth)
 
@@ -770,6 +806,42 @@ func (response CreateEventType401JSONResponse) VisitCreateEventTypeResponse(w ht
 	return err
 }
 
+type ListEventTypeAvailabilityRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ListEventTypeAvailabilityResponseObject interface {
+	VisitListEventTypeAvailabilityResponse(w http.ResponseWriter) error
+}
+
+type ListEventTypeAvailability200JSONResponse []DayAvailability
+
+func (response ListEventTypeAvailability200JSONResponse) VisitListEventTypeAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEventTypeAvailability400JSONResponse ApiError
+
+func (response ListEventTypeAvailability400JSONResponse) VisitListEventTypeAvailabilityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListEventTypeSlotsRequestObject struct {
 	Id     openapi_types.UUID `json:"id"`
 	Params ListEventTypeSlotsParams
@@ -845,6 +917,9 @@ type StrictServerInterface interface {
 
 	// (POST /api/event-types)
 	CreateEventType(ctx context.Context, request CreateEventTypeRequestObject) (CreateEventTypeResponseObject, error)
+
+	// (GET /api/event-types/{id}/availability)
+	ListEventTypeAvailability(ctx context.Context, request ListEventTypeAvailabilityRequestObject) (ListEventTypeAvailabilityResponseObject, error)
 
 	// (GET /api/event-types/{id}/slots)
 	ListEventTypeSlots(ctx context.Context, request ListEventTypeSlotsRequestObject) (ListEventTypeSlotsResponseObject, error)
@@ -1033,6 +1108,32 @@ func (sh *strictHandler) CreateEventType(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateEventTypeResponseObject); ok {
 		if err := validResponse.VisitCreateEventTypeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEventTypeAvailability operation middleware
+func (sh *strictHandler) ListEventTypeAvailability(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ListEventTypeAvailabilityRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListEventTypeAvailability(ctx, request.(ListEventTypeAvailabilityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEventTypeAvailability")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEventTypeAvailabilityResponseObject); ok {
+		if err := validResponse.VisitListEventTypeAvailabilityResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
