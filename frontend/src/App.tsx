@@ -21,7 +21,7 @@ export function App() {
     <div className="page">
       <header className="header">
         <div className="wrap header-inner">
-          <div className="brand">
+          <a className="brand" href="#">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f97316" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="4" width="18" height="18" rx="2" />
               <path d="M16 2v4M8 2v4M3 10h18" />
@@ -29,7 +29,7 @@ export function App() {
               <path d="M15 14.5V16l1 1" />
             </svg>
             Calendar
-          </div>
+          </a>
           <nav className="nav">
             <a href={routes.eventTypes()} className={onBook ? 'is-active' : undefined} aria-current={onBook ? 'page' : undefined}>
               Записаться

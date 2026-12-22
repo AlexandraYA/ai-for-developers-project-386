@@ -62,6 +62,12 @@ describe('стартовая страница', () => {
     ).not.toBeNull()
   })
 
+  it('логотип в шапке ведёт на главную страницу', () => {
+    renderApp()
+
+    expect(screen.getByRole('link', { name: 'Calendar' }).getAttribute('href')).toBe('#')
+  })
+
   it('ссылка «Записаться» в шапке ведёт на страницу записи', () => {
     renderApp()
 
