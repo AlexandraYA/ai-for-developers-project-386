@@ -35,8 +35,7 @@ export function MonthCalendar({
           </span>
         ))}
         {monthGrid(month).map((date) => {
-          const inMonth = date.startsWith(month)
-          const active = inMonth && isSelectable(date)
+          const active = isSelectable(date)
           const className = ['calendar-day', date === selected && 'is-selected'].filter(Boolean).join(' ')
           return (
             <button

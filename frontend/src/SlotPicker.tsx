@@ -1,4 +1,4 @@
-import { Button, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { Button, Group, Paper, SimpleGrid, Text, Title } from '@mantine/core'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { components } from './api/schema.gen'
 import { useDayCounts, useEventType, useSlots } from './hooks'
@@ -65,13 +65,6 @@ export function SlotPicker({ eventTypeId, onContinue }: { eventTypeId: string; o
 
   return (
     <>
-      <Stack gap={4} mb="lg">
-        <Text fw={600}>
-          {eventType.title}, {eventType.duration} мин
-        </Text>
-        {eventType.description && <Text c="dimmed">{eventType.description}</Text>}
-      </Stack>
-
       <SimpleGrid className="book-cards" cols={{ base: 1, md: 3 }}>
         <Paper className="card" radius="lg">
           <Title order={2}>Информация</Title>
