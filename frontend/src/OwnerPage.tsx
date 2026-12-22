@@ -26,8 +26,10 @@ export function OwnerPage() {
   }
 
   return (
-    <main className="wrap hero">
-      {token ? <EventTypes token={token} onUnauthorized={signOut} /> : <LoginForm onSignIn={signIn} />}
+    <main className="wrap owner-page">
+      <div className="owner-columns">
+        {token ? <EventTypes token={token} onUnauthorized={signOut} /> : <LoginForm onSignIn={signIn} />}
+      </div>
     </main>
   )
 }
@@ -78,22 +80,24 @@ function EventTypes({ token, onUnauthorized }: { token: string; onUnauthorized: 
   }, [])
 
   return (
-    <Stack>
-      <Title order={1}>Типы событий</Title>
-      <EventTypeForm
-        token={token}
-        onCreated={(created) => setEventTypes((current) => [...current, created])}
-        onUnauthorized={onUnauthorized}
-      />
-      {eventTypes.map((eventType) => (
-        <Paper key={eventType.id} className="card" radius="lg">
-          <Text fw={600}>{eventType.title}</Text>
-          <Text>{eventType.duration} минут</Text>
-          {eventType.description && <Text>{eventType.description}</Text>}
-        </Paper>
-      ))}
+    <>
+      <Stack className="owner-column">
+        <EventTypeForm
+          token={token}
+          onCreated={(created) => setEventTypes((current) => [...current, created])}
+          onUnauthorized={onUnauthorized}
+        />
+        <Title order={2}>Типы событий</Title>
+        {eventTypes.map((eventType) => (
+          <Paper key={eventType.id} className="card" radius="lg">
+            <Text fw={600}>{eventType.title}</Text>
+            <Text>{eventType.duration} минут</Text>
+            {eventType.description && <Text>{eventType.description}</Text>}
+          </Paper>
+        ))}
+      </Stack>
       <BookingList token={token} eventTypes={eventTypes} onUnauthorized={onUnauthorized} />
-    </Stack>
+    </>
   )
 }
 
@@ -121,7 +125,7 @@ function BookingList({
   }, [token, onUnauthorized])
 
   return (
-    <Stack>
+    <Stack className="owner-column">
       <Title order={2}>Предстоящие события</Title>
       {bookings.map((booking) => (
         <Paper key={booking.id} className="card" radius="lg">
