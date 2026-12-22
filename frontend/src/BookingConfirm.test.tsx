@@ -17,15 +17,17 @@ const consultation: EventType = {
 const startTime = '2026-12-18T10:00:00+03:00'
 
 function mockApi(post: { status: number; message?: string } | 'ok' = 'ok') {
+  let freeCount = 7
   vi.spyOn(api, 'GET').mockImplementation((async (path: string) => {
     if (path === '/api/event-types') {
       return { data: [consultation], response: new Response() }
     }
-    return { data: { freeCount: 7, slots: [] }, response: new Response() }
+    return { data: [{ date: '2026-12-18', freeCount }], response: new Response() }
   }) as never)
 
   return vi.spyOn(api, 'POST').mockImplementation((async () => {
     if (post === 'ok') {
+      freeCount = 6
       return {
         data: { id: 'b1', name: 'Анна', email: 'anna@example.com', eventTypeId: consultation.id, startTime },
         response: new Response(null, { status: 201 }),
@@ -61,6 +63,21 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   window.location.hash = ''
+})
+
+describe('счётчики после брони', () => {
+  it('после брони переполучает счётчики тем же запросом и показывает меньше свободных слотов', async () => {
+    mockApi()
+
+    await renderConfirm()
+    expect(await screen.findByText((text) => text.endsWith(': 7'))).not.toBeNull()
+    fill('Anna', 'anna@example.com')
+    submit()
+
+    expect(await screen.findByText((text) => text.endsWith(': 6'))).not.toBeNull()
+    const paths = vi.mocked(api.GET).mock.calls.map((call) => call[0])
+    expect(paths.filter((path) => path === '/api/event-types/{id}/availability')).toHaveLength(2)
+  })
 })
 
 describe('подтверждение брони: описание слева', () => {
