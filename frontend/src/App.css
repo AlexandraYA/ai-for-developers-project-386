@@ -76,6 +76,21 @@
   padding-top: 56px;
 }
 
+.owner-page {
+  padding-top: 56px;
+}
+
+.owner-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: stretch;
+}
+
+.owner-column {
+  min-width: 0;
+}
+
 .eyebrow {
   display: inline-block;
   padding: 6px 12px;
@@ -322,7 +337,8 @@
 }
 
 @media (max-width: 800px) {
-  .hero {
+  .hero,
+  .owner-columns {
     grid-template-columns: 1fr;
   }
 

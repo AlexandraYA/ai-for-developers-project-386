@@ -131,6 +131,31 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventTypeInput'
+  /api/event-types/{id}/availability:
+    get:
+      operationId: listEventTypeAvailability
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DayAvailability'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /api/event-types/{id}/slots:
     get:
       operationId: listEventTypeSlots
@@ -237,6 +262,17 @@ components:
           maxLength: 250
         email:
           type: string
+    DayAvailability:
+      type: object
+      required:
+        - date
+        - freeCount
+      properties:
+        date:
+          type: string
+        freeCount:
+          type: integer
+          format: int32
     DaySlots:
       type: object
       required:

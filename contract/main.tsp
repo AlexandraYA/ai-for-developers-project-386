@@ -76,6 +76,11 @@ model DaySlots {
   slots: Slot[];
 }
 
+model DayAvailability {
+  date: string;
+  freeCount: int32;
+}
+
 @route("/api/health")
 @get
 op getHealth(): {
@@ -101,6 +106,16 @@ op listEventTypeSlots(
 ): {
   @statusCode statusCode: 200;
   @body body: DaySlots;
+} | {
+  @statusCode statusCode: 400;
+  @body body: ApiError;
+};
+
+@route("/api/event-types/{id}/availability")
+@get
+op listEventTypeAvailability(@path @format("uuid") id: string): {
+  @statusCode statusCode: 200;
+  @body body: DayAvailability[];
 } | {
   @statusCode statusCode: 400;
   @body body: ApiError;
