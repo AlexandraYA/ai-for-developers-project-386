@@ -1,13 +1,26 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api } from './api/client'
-import type { components } from './api/schema.gen'
+import {
+  listEventTypeAvailability,
+  listEventTypes,
+  listEventTypeSlots,
+  type DaySlots,
+  type EventType,
+  type Slot,
+} from './api/generated'
+import { reply } from './test-utils'
 import { SlotPicker } from './SlotPicker'
 
-type EventType = components['schemas']['EventType']
-type DaySlots = components['schemas']['DaySlots']
-type Slot = components['schemas']['Slot']
+vi.mock('./api/generated', () => ({
+  listEventTypes: vi.fn(),
+  listEventTypeAvailability: vi.fn(),
+  listEventTypeSlots: vi.fn(),
+  createBooking: vi.fn(),
+  createEventType: vi.fn(),
+  listBookings: vi.fn(),
+  login: vi.fn(),
+}))
 
 const consultation: EventType = {
   id: '3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60',
@@ -26,22 +39,18 @@ function slot(hour: number, disabled = false): Slot {
 }
 
 function mockApi(daySlots: DaySlots | 'fail') {
-  return vi.spyOn(api, 'GET').mockImplementation((async (path: string) => {
-    if (path === '/api/event-types') {
-      return { data: [consultation], response: new Response() }
-    }
-    if (daySlots === 'fail') {
-      return { data: undefined, error: { message: 'boom' }, response: new Response(null, { status: 500 }) }
-    }
-    if (path === '/api/event-types/{id}/availability') {
-      const days = Array.from({ length: 14 }, (_, index) => ({
-        date: new Date(Date.UTC(2026, 11, 17 + index)).toISOString().slice(0, 10),
-        freeCount: daySlots.freeCount,
-      }))
-      return { data: days, response: new Response() }
-    }
-    return { data: daySlots, response: new Response() }
-  }) as never)
+  vi.mocked(listEventTypes).mockResolvedValue(reply([consultation]))
+  if (daySlots === 'fail') {
+    vi.mocked(listEventTypeAvailability).mockResolvedValue(reply({ message: 'boom' }, 500))
+    vi.mocked(listEventTypeSlots).mockResolvedValue(reply({ message: 'boom' }, 500))
+    return
+  }
+  const days = Array.from({ length: 14 }, (_, index) => ({
+    date: new Date(Date.UTC(2026, 11, 17 + index)).toISOString().slice(0, 10),
+    freeCount: daySlots.freeCount,
+  }))
+  vi.mocked(listEventTypeAvailability).mockResolvedValue(reply(days))
+  vi.mocked(listEventTypeSlots).mockResolvedValue(reply(daySlots))
 }
 
 function renderSlotPicker(onContinue = vi.fn()) {
@@ -75,20 +84,19 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  vi.restoreAllMocks()
+  vi.clearAllMocks()
   vi.useRealTimers()
 })
 
 describe('счётчики календаря', () => {
   it('при открытии календаря один запрос на счётчики, без запроса на каждый день', async () => {
-    const get = mockApi({ freeCount: 2, slots: [] })
+    mockApi({ freeCount: 2, slots: [] })
 
     renderSlotPicker()
 
     expect(await screen.findAllByText(/^2 \S+$/)).toHaveLength(14)
-    const paths = get.mock.calls.map((call) => call[0])
-    expect(paths.filter((path) => path === '/api/event-types/{id}/availability')).toHaveLength(1)
-    expect(paths).not.toContain('/api/event-types/{id}/slots')
+    expect(listEventTypeAvailability).toHaveBeenCalledTimes(1)
+    expect(listEventTypeSlots).not.toHaveBeenCalled()
   })
 })
 

@@ -1,6 +1,6 @@
 import { Button, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
-import { api } from './api/client'
+import { createBooking } from './api/generated'
 import { useDayCounts, useEventType } from './hooks'
 import { dayInServerZone, formatLongDate, formatTime } from './format'
 import { routes } from './routes'
@@ -57,15 +57,18 @@ export function BookingConfirm({ eventTypeId, startTime }: { eventTypeId: string
     if (Object.keys(nextErrors).length > 0) return
 
     try {
-      const { data, error } = await api.POST('/api/bookings', {
-        body: { eventTypeId, startTime, name: name.trim(), email: email.trim() },
+      const { data, status } = await createBooking({
+        eventTypeId,
+        startTime,
+        name: name.trim(),
+        email: email.trim(),
       })
-      if (data) {
+      if (status === 201) {
         setConfirmed(true)
         setReloadKey((key) => key + 1)
         setFormError(null)
       } else {
-        setFormError(error?.message ?? 'Не удалось подтвердить бронь')
+        setFormError(data.message ?? 'Не удалось подтвердить бронь')
       }
     } catch {
       setFormError('Не удалось подтвердить бронь')

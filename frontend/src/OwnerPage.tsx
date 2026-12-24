@@ -1,12 +1,17 @@
 import { Button, Paper, PasswordInput, Select, Stack, Text, Textarea, TextInput, Title } from '@mantine/core'
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from './api/client'
-import type { components } from './api/schema.gen'
+import {
+  createEventType,
+  listBookings,
+  listEventTypes,
+  login as loginRequest,
+  type Booking,
+  type EventType,
+  type EventTypeDuration,
+} from './api/generated'
 import { dayInServerZone, formatLongDate, formatTime } from './format'
 
-type EventType = components['schemas']['EventType']
-type EventDuration = EventType['duration']
-type Booking = components['schemas']['Booking']
+type EventDuration = EventTypeDuration
 
 const TOKEN_KEY = 'ownerToken'
 const durations: EventDuration[] = [15, 30, 45, 60, 120]
@@ -42,8 +47,8 @@ function LoginForm({ onSignIn }: { onSignIn: (token: string) => void }) {
   async function submit(event: FormEvent) {
     event.preventDefault()
     try {
-      const { data } = await api.POST('/api/auth/login', { body: { login, password } })
-      if (data) {
+      const { data, status } = await loginRequest({ login, password })
+      if (status === 200) {
         onSignIn(data.token)
       } else {
         setError('Неверный логин или пароль')
@@ -74,8 +79,8 @@ function EventTypes({ token, onUnauthorized }: { token: string; onUnauthorized: 
   const [eventTypes, setEventTypes] = useState<EventType[]>([])
 
   useEffect(() => {
-    api.GET('/api/event-types').then(({ data }) => {
-      if (data) setEventTypes(data)
+    listEventTypes().then(({ data, status }) => {
+      if (status === 200) setEventTypes(data)
     })
   }, [])
 
@@ -113,15 +118,13 @@ function BookingList({
   const [bookings, setBookings] = useState<Booking[]>([])
 
   useEffect(() => {
-    api
-      .GET('/api/bookings', { headers: { Authorization: `Bearer ${token}` } })
-      .then(({ data, response }) => {
-        if (data) {
-          setBookings(data)
-        } else if (response.status === 401) {
-          onUnauthorized()
-        }
-      })
+    listBookings({ headers: { Authorization: `Bearer ${token}` } }).then(({ data, status }) => {
+      if (status === 200) {
+        setBookings(data)
+      } else if (status === 401) {
+        onUnauthorized()
+      }
+    })
   }, [token, onUnauthorized])
 
   return (
@@ -184,21 +187,21 @@ function EventTypeForm({
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0 || duration === null) return
 
-    const { data, response } = await api.POST('/api/event-types', {
-      headers: { Authorization: `Bearer ${token}` },
-      body: {
+    const { data, status } = await createEventType(
+      {
         title: title.trim(),
         duration: Number(duration) as EventDuration,
         description: description.trim() || undefined,
       },
-    })
-    if (data) {
+      { headers: { Authorization: `Bearer ${token}` } },
+    )
+    if (status === 201) {
       onCreated(data)
       setTitle('')
       setDuration(null)
       setDescription('')
       setFormError(null)
-    } else if (response.status === 401) {
+    } else if (status === 401) {
       onUnauthorized()
     } else {
       setFormError('Не удалось сохранить тип события')

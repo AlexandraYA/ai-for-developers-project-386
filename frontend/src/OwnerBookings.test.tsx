@@ -1,13 +1,17 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api } from './api/client'
+import { listBookings, listEventTypes } from './api/generated'
 import { renderOwnerPage, reply } from './test-utils'
 
-vi.mock('./api/client', () => ({
-  api: { GET: vi.fn(), POST: vi.fn() },
+vi.mock('./api/generated', () => ({
+  listEventTypes: vi.fn(),
+  listEventTypeAvailability: vi.fn(),
+  listEventTypeSlots: vi.fn(),
+  createBooking: vi.fn(),
+  createEventType: vi.fn(),
+  listBookings: vi.fn(),
+  login: vi.fn(),
 }))
-
-const getMock = vi.mocked(api.GET)
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -22,12 +26,8 @@ beforeAll(() => {
 
 function mockOwnerApi(bookings: object[], status = 200) {
   const eventTypes = [{ id: 't1', title: 'Консультация', duration: 60 }]
-  getMock.mockImplementation((async (path: string) => {
-    if (path === '/api/bookings') {
-      return reply({ data: status === 200 ? bookings : undefined, error: status === 200 ? undefined : {}, response: new Response(null, { status }) })
-    }
-    return reply({ data: eventTypes, response: new Response(null, { status: 200 }) })
-  }) as never)
+  vi.mocked(listBookings).mockResolvedValue(reply(status === 200 ? bookings : { message: 'x' }, status))
+  vi.mocked(listEventTypes).mockResolvedValue(reply(eventTypes))
 }
 
 beforeEach(() => {
@@ -45,7 +45,7 @@ describe('предстоящие события', () => {
     renderOwnerPage()
 
     expect(screen.queryByRole('heading', { name: 'Предстоящие события' })).toBeNull()
-    expect(getMock).not.toHaveBeenCalledWith('/api/bookings', expect.anything())
+    expect(listBookings).not.toHaveBeenCalled()
   })
 
   it('показывает тип события, время, имя и email гостя', async () => {
@@ -79,8 +79,7 @@ describe('предстоящие события', () => {
     renderOwnerPage()
 
     await screen.findByRole('heading', { name: 'Предстоящие события' })
-    expect(getMock).toHaveBeenCalledWith(
-      '/api/bookings',
+    expect(listBookings).toHaveBeenCalledWith(
       expect.objectContaining({ headers: { Authorization: 'Bearer abc' } }),
     )
   })

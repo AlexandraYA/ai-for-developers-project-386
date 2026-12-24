@@ -1,11 +1,24 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api } from './api/client'
-import type { components } from './api/schema.gen'
+import {
+  createBooking,
+  listEventTypeAvailability,
+  listEventTypes,
+  type EventType,
+} from './api/generated'
+import { reply } from './test-utils'
 import { BookingConfirm } from './BookingConfirm'
 
-type EventType = components['schemas']['EventType']
+vi.mock('./api/generated', () => ({
+  listEventTypes: vi.fn(),
+  listEventTypeAvailability: vi.fn(),
+  listEventTypeSlots: vi.fn(),
+  createBooking: vi.fn(),
+  createEventType: vi.fn(),
+  listBookings: vi.fn(),
+  login: vi.fn(),
+}))
 
 const consultation: EventType = {
   id: '3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60',
@@ -18,27 +31,24 @@ const startTime = '2026-12-18T10:00:00+03:00'
 
 function mockApi(post: { status: number; message?: string } | 'ok' = 'ok') {
   let freeCount = 7
-  vi.spyOn(api, 'GET').mockImplementation((async (path: string) => {
-    if (path === '/api/event-types') {
-      return { data: [consultation], response: new Response() }
-    }
-    return { data: [{ date: '2026-12-18', freeCount }], response: new Response() }
-  }) as never)
+  vi.mocked(listEventTypes).mockResolvedValue(reply([consultation]))
+  vi.mocked(listEventTypeAvailability).mockImplementation(async () => reply([{ date: '2026-12-18', freeCount }]))
 
-  return vi.spyOn(api, 'POST').mockImplementation((async () => {
+  return vi.mocked(createBooking).mockImplementation(async () => {
     if (post === 'ok') {
       freeCount = 6
-      return {
-        data: { id: 'b1', name: 'Анна', email: 'anna@example.com', eventTypeId: consultation.id, startTime },
-        response: new Response(null, { status: 201 }),
-      }
+      return reply({
+        id: 'b1',
+        name: 'Анна',
+        email: 'anna@example.com',
+        eventTypeId: consultation.id,
+        startTime,
+        duration: 30,
+        createdAt: '2026-12-17T08:30:00+03:00',
+      }, 201)
     }
-    return {
-      data: undefined,
-      error: { message: post.message },
-      response: new Response(null, { status: post.status }),
-    }
-  }) as never)
+    return reply({ message: post.message }, post.status)
+  })
 }
 
 async function renderConfirm() {
@@ -61,7 +71,7 @@ function submit() {
 
 afterEach(() => {
   cleanup()
-  vi.restoreAllMocks()
+  vi.clearAllMocks()
   window.location.hash = ''
 })
 
@@ -75,8 +85,7 @@ describe('счётчики после брони', () => {
     submit()
 
     expect(await screen.findByText((text) => text.endsWith(': 6'))).not.toBeNull()
-    const paths = vi.mocked(api.GET).mock.calls.map((call) => call[0])
-    expect(paths.filter((path) => path === '/api/event-types/{id}/availability')).toHaveLength(2)
+    expect(listEventTypeAvailability).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -95,12 +104,8 @@ describe('подтверждение брони: описание слева', (
 
 describe('слоты дня на странице подтверждения', () => {
   it('сообщает об ошибке, если слоты не загрузились', async () => {
-    vi.spyOn(api, 'GET').mockImplementation((async (path: string) => {
-      if (path === '/api/event-types') {
-        return { data: [consultation], response: new Response() }
-      }
-      return { data: undefined, error: { message: 'boom' }, response: new Response(null, { status: 500 }) }
-    }) as never)
+    vi.mocked(listEventTypes).mockResolvedValue(reply([consultation]))
+    vi.mocked(listEventTypeAvailability).mockResolvedValue(reply({ message: 'boom' }, 500))
 
     await renderConfirm()
 
@@ -111,7 +116,7 @@ describe('слоты дня на странице подтверждения', (
 describe('форма подтверждения', () => {
   it('без имени и email не отправляет запрос и показывает ошибки под полями', async () => {
     mockApi()
-    const post = vi.mocked(api.POST)
+    const post = vi.mocked(createBooking)
 
     await renderConfirm()
     submit()
@@ -123,7 +128,7 @@ describe('форма подтверждения', () => {
 
   it('имя длиннее 250 символов не отправляется', async () => {
     mockApi()
-    const post = vi.mocked(api.POST)
+    const post = vi.mocked(createBooking)
 
     await renderConfirm()
     fill('я'.repeat(251), 'anna@example.com')
@@ -135,7 +140,7 @@ describe('форма подтверждения', () => {
 
   it.each(['anna.example.com', 'anna@example', 'anna@'])('email «%s» без формата не отправляется', async (email) => {
     mockApi()
-    const post = vi.mocked(api.POST)
+    const post = vi.mocked(createBooking)
 
     await renderConfirm()
     fill('Анна', email)
@@ -153,8 +158,11 @@ describe('форма подтверждения', () => {
     submit()
 
     expect(await screen.findByText('Бронь подтверждена. До встречи!')).not.toBeNull()
-    expect(post).toHaveBeenCalledWith('/api/bookings', {
-      body: { eventTypeId: consultation.id, startTime, name: 'Анна', email: 'anna@example.com' },
+    expect(post).toHaveBeenCalledWith({
+      eventTypeId: consultation.id,
+      startTime,
+      name: 'Анна',
+      email: 'anna@example.com',
     })
     expect(screen.queryByLabelText('Имя')).toBeNull()
   })

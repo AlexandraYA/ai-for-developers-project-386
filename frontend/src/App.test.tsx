@@ -2,16 +2,27 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MantineProvider } from '@mantine/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
-import { api } from './api/client'
-import type { components } from './api/schema.gen'
+import { listEventTypeAvailability, listEventTypes, listEventTypeSlots, type EventType } from './api/generated'
+import { reply } from './test-utils'
+
+vi.mock('./api/generated', () => ({
+  listEventTypes: vi.fn(),
+  listEventTypeAvailability: vi.fn(),
+  listEventTypeSlots: vi.fn(),
+  createBooking: vi.fn(),
+  createEventType: vi.fn(),
+  listBookings: vi.fn(),
+  login: vi.fn(),
+}))
 
 beforeEach(() => {
   mockEventTypes([])
+  vi.mocked(listEventTypeAvailability).mockResolvedValue(reply([]))
 })
 
 afterEach(() => {
   cleanup()
-  vi.restoreAllMocks()
+  vi.clearAllMocks()
 })
 
 function renderApp() {
@@ -22,22 +33,12 @@ function renderApp() {
   )
 }
 
-type EventType = components['schemas']['EventType']
-
 function mockEventTypes(data: EventType[]) {
-  return vi.spyOn(api, 'GET').mockResolvedValue({
-    data,
-    error: undefined,
-    response: new Response(),
-  })
+  return vi.mocked(listEventTypes).mockResolvedValue(reply(data))
 }
 
 function mockEventTypesFailure() {
-  return vi.spyOn(api, 'GET').mockResolvedValue({
-    data: undefined,
-    error: { message: 'boom' },
-    response: new Response(null, { status: 500 }),
-  })
+  return vi.mocked(listEventTypes).mockResolvedValue(reply({ message: 'boom' }, 500))
 }
 
 const consultationId = '3f1c2a7e-8d4b-4c59-9a7e-1b2c3d4e5f60'
@@ -137,24 +138,17 @@ describe('страница записи', () => {
   it('«Продолжить» после выбора слота открывает подтверждение брони', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-17T08:00:00+03:00'))
-    vi.spyOn(api, 'GET').mockImplementation((async (path: string) => {
-      if (path === '/api/event-types') {
-        return {
-          data: [{ id: consultationId, title: 'Консультация', duration: 30, description: '' }],
-          response: new Response(),
-        }
-      }
-      return {
-        data: {
-          freeCount: 2,
-          slots: [
-            { startTime: '2026-12-18T09:00:00+03:00', endTime: '2026-12-18T09:30:00+03:00', disabled: false },
-            { startTime: '2026-12-18T10:00:00+03:00', endTime: '2026-12-18T10:30:00+03:00', disabled: false },
-          ],
-        },
-        response: new Response(),
-      }
-    }) as never)
+    mockEventTypes([{ id: consultationId, title: 'Консультация', duration: 30, description: '' }])
+    vi.mocked(listEventTypeAvailability).mockResolvedValue(reply([]))
+    vi.mocked(listEventTypeSlots).mockResolvedValue(
+      reply({
+        freeCount: 2,
+        slots: [
+          { startTime: '2026-12-18T09:00:00+03:00', endTime: '2026-12-18T09:30:00+03:00', disabled: false },
+          { startTime: '2026-12-18T10:00:00+03:00', endTime: '2026-12-18T10:30:00+03:00', disabled: false },
+        ],
+      }),
+    )
     window.location.hash = `book/${consultationId}`
     renderApp()
 
@@ -198,7 +192,7 @@ describe('список типов событий', () => {
     expect(screen.queryByText('30 мин')).not.toBeNull()
     expect(screen.queryByText('Разбор проекта')).not.toBeNull()
     expect(screen.queryByText('120 мин')).not.toBeNull()
-    expect(get).toHaveBeenCalledWith('/api/event-types')
+    expect(get).toHaveBeenCalledWith()
   })
 
   it('сообщает, что типов пока нет, если список пуст', async () => {
@@ -220,7 +214,7 @@ describe('список типов событий', () => {
   })
 
   it('сообщает об ошибке, если запрос не дошёл до сервера', async () => {
-    vi.spyOn(api, 'GET').mockRejectedValue(new TypeError('Failed to fetch'))
+    vi.mocked(listEventTypes).mockRejectedValue(new TypeError('Failed to fetch'))
 
     renderApp()
 
