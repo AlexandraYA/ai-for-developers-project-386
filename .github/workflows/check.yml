@@ -1,0 +1,31 @@
+name: check
+
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - '**'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install mise
+        uses: jdx/mise-action@v2
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: mise exec -- yarn install --immutable
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: mise exec -- yarn playwright install --with-deps chromium
+
+      - name: Run checks
+        env:
+          OWNER_LOGIN: owner-test
+          OWNER_PASSWORD: p1a2s3s4
+        run: mise run check

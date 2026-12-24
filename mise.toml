@@ -34,7 +34,7 @@ wait_for = ["contract-check"]
 run = "cd frontend && mise exec -- yarn test"
 
 [tasks.e2e]
-description = "Run browser tests: start backend and frontend, then drive the booking scenario. Needs OWNER_LOGIN and OWNER_PASSWORD. Not part of check"
+description = "Run browser tests: start backend and frontend, then drive the booking scenario. Needs OWNER_LOGIN and OWNER_PASSWORD"
 run = "cd frontend && mise exec -- yarn playwright test --config e2e/playwright.config.ts"
 
 [tasks."contract:generate"]
@@ -50,8 +50,8 @@ description = "Fail if regenerating the contract changes the committed generated
 run = "pwsh -NoProfile -File scripts/contract-check.ps1"
 
 [tasks.check]
-description = "Run lint, type check, frontend tests, smoke tests and contract drift check"
-depends = ["lint", "typecheck", "test", "smoke", "contract-check"]
+description = "Run contract generation check, lint, type check, frontend tests, smoke tests and browser tests"
+depends = ["lint", "typecheck", "test", "smoke", "contract-check", "e2e"]
 
 [tools]
 actionlint = "latest"
