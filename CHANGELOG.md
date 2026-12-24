@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0](https://github.com/AlexandraYA/ai-for-developers-project-386/compare/v1.3.0...v1.4.0) (2026-12-24)
+
+
+### Features
+
+* **backend:** показывать только предстоящие брони ([c66feb5](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/c66feb5de9f36c903bc7ba61e2463d9ef4e306bc))
+* **frontend:** сгенерированные операции Orval вместо openapi-fetch ([5a9fa0d](https://github.com/AlexandraYA/ai-for-developers-project-386/commit/5a9fa0d8ba42ed78587e2bf7d385d3fd38703fa3))
+
 ## [1.3.0](https://github.com/AlexandraYA/ai-for-developers-project-386/compare/v1.2.0...v1.3.0) (2026-12-22)
 
 
