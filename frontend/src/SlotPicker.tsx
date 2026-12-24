@@ -1,11 +1,9 @@
 import { Button, Group, Paper, SimpleGrid, Text, Title } from '@mantine/core'
 import { useEffect, useState, type ReactNode } from 'react'
-import type { components } from './api/schema.gen'
+import type { Slot } from './api/generated'
 import { useDayCounts, useEventType, useSlots } from './hooks'
 import { MonthCalendar } from './MonthCalendar'
 import { addDays, dayInServerZone, formatLongDate, formatTime } from './format'
-
-type Slot = components['schemas']['Slot']
 
 const WINDOW_DAYS = 14
 const CLOCK_TICK_MS = 60_000

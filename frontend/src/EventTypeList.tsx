@@ -1,10 +1,7 @@
 import { Button, Paper, Stack, Text } from '@mantine/core'
 import { useEffect, useState } from 'react'
-import { api } from './api/client'
-import type { components } from './api/schema.gen'
+import { listEventTypes, type EventType } from './api/generated'
 import { routes } from './routes'
-
-type EventType = components['schemas']['EventType']
 
 export function EventTypeList() {
   const [eventTypes, setEventTypes] = useState<EventType[]>()
@@ -13,11 +10,10 @@ export function EventTypeList() {
   useEffect(() => {
     let ignore = false
 
-    api
-      .GET('/api/event-types')
-      .then(({ data, error }) => {
+    listEventTypes()
+      .then(({ data, status }) => {
         if (ignore) return
-        if (error) {
+        if (status !== 200) {
           setFailed(true)
         } else {
           setEventTypes(data)

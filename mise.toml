@@ -38,11 +38,11 @@ description = "Run browser tests: start backend and frontend, then drive the boo
 run = "cd frontend && mise exec -- yarn playwright test --config e2e/playwright.config.ts"
 
 [tasks."contract:generate"]
-description = "Compile the TypeSpec contract and regenerate OpenAPI, backend and frontend code"
+description = "Compile the TypeSpec contract and regenerate OpenAPI, backend and frontend code with Orval"
 run = [
     "cd frontend && mise exec -- yarn tsp compile ../contract/main.tsp --import \"{{config_root}}/frontend/node_modules/@typespec/http\" --emit \"{{config_root}}/frontend/node_modules/@typespec/openapi3\" --output-dir ../contract/tsp-output",
     "mise exec -- go -C backend generate ./...",
-    "cd frontend && openapi-typescript ../contract/tsp-output/@typespec/openapi3/openapi.yaml -o src/api/schema.gen.ts",
+    "cd frontend && mise exec -- yarn orval --config orval.config.ts",
 ]
 
 [tasks.contract-check]
@@ -60,7 +60,6 @@ go = "latest"
 golangci-lint = "latest"
 hk = "latest"
 node = "24"
-"npm:openapi-typescript" = "7.13.0"
 pitchfork = "2.38.0"
 pkl = "latest"
 yarn = "latest"

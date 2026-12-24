@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
-import { api } from './api/client'
-import type { components } from './api/schema.gen'
+import {
+  listEventTypeAvailability,
+  listEventTypeSlots,
+  listEventTypes,
+  type DaySlots,
+  type EventType,
+} from './api/generated'
 
-export type EventType = components['schemas']['EventType']
-export type DaySlots = components['schemas']['DaySlots']
+export type { DaySlots, EventType }
 
 export function useEventType(eventTypeId: string) {
   const [state, setState] = useState<{ eventTypeId: string; eventType: EventType | null }>()
@@ -11,10 +15,9 @@ export function useEventType(eventTypeId: string) {
   useEffect(() => {
     let ignore = false
 
-    api
-      .GET('/api/event-types')
-      .then(({ data }) => {
-        if (!ignore) setState({ eventTypeId, eventType: data?.find((item) => item.id === eventTypeId) ?? null })
+    listEventTypes()
+      .then(({ data, status }) => {
+        if (!ignore) setState({ eventTypeId, eventType: status === 200 ? (data.find((item) => item.id === eventTypeId) ?? null) : null })
       })
       .catch(() => {
         if (!ignore) setState({ eventTypeId, eventType: null })
@@ -35,10 +38,9 @@ export function useDayCounts(eventTypeId: string, reloadKey = 0) {
   useEffect(() => {
     let ignore = false
 
-    api
-      .GET('/api/event-types/{id}/availability', { params: { path: { id: eventTypeId } } })
-      .then(({ data }) => {
-        if (!ignore) setState({ key, counts: data && Object.fromEntries(data.map((day) => [day.date, day.freeCount])) })
+    listEventTypeAvailability(eventTypeId)
+      .then(({ data, status }) => {
+        if (!ignore) setState({ key, counts: status === 200 ? Object.fromEntries(data.map((day) => [day.date, day.freeCount])) : undefined })
       })
       .catch(() => {
         if (!ignore) setState({ key })
@@ -60,10 +62,9 @@ export function useSlots(eventTypeId: string, date: string | null) {
     if (!date) return
     let ignore = false
 
-    api
-      .GET('/api/event-types/{id}/slots', { params: { path: { id: eventTypeId }, query: { date } } })
-      .then(({ data }) => {
-        if (!ignore) setState({ date, data, failed: !data })
+    listEventTypeSlots(eventTypeId, { date })
+      .then(({ data, status }) => {
+        if (!ignore) setState({ date, data: status === 200 ? data : undefined, failed: status !== 200 })
       })
       .catch(() => {
         if (!ignore) setState({ date, failed: true })
