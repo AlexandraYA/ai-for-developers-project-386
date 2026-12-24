@@ -11,8 +11,8 @@
 
 ## Команды
 
-- Все проверки: `mise run check` (запускает `lint`, `typecheck`, `smoke`).
-- По отдельности: `mise run lint`, `mise run typecheck`, `mise run smoke`.
+- Все проверки: `mise run check` (запускает `contract-check` с повторной генерацией контракта, `lint`, `typecheck`, `test`, `smoke`, `e2e`). Для `e2e` нужны `OWNER_LOGIN` и `OWNER_PASSWORD` и свободные порты 8080 и 5173 (перед запуском остановите `mise daemons stop --all`). На каждый push в GitHub тот же набор запускает workflow `.github/workflows/check.yml`.
+- По отдельности: `mise run lint`, `mise run typecheck`, `mise run test`, `mise run smoke`, `mise run e2e`, `mise run contract-check`, `mise run contract:generate`.
 - Один Go-тест: `mise exec -- go -C backend test ./... -run TestName`.
 - Frontend: из `frontend/` командами `mise exec -- yarn <script>` (`dev`, `build`, `lint`, `preview`). Из корня `yarn` запускает Yarn 1.22 (в корне нет `packageManager`), поэтому не используйте `yarn --cwd frontend`.
 - Установка зависимостей и изменение `yarn.lock`: только из `frontend/` через Yarn 4 (`cd frontend; mise exec -- yarn install`). Из корня `yarn --cwd frontend install` запускает Yarn 1 и переписывает lockfile в формат v1, теряя запись workspace.
