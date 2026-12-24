@@ -76,7 +76,8 @@ func TestListBookingsReturnsEmptyListWhenNoBookings(t *testing.T) {
 	}
 }
 
-func TestListBookingsReturnsAllBookingsSortedByStartTime(t *testing.T) {
+func TestListBookingsReturnsOnlyUpcomingBookingsSortedByStartTime(t *testing.T) {
+	testNowDate := at(18, 10, 30)
 	past := booking{
 		id:          uuid.MustParse("11111111-2222-4333-8444-555555555555"),
 		eventTypeID: longID,
@@ -86,6 +87,16 @@ func TestListBookingsReturnsAllBookingsSortedByStartTime(t *testing.T) {
 		end:         at(16, 11, 0),
 		duration:    api.BookingDurationN60,
 		createdAt:   at(15, 12, 30),
+	}
+	ongoing := booking{
+		id:          uuid.MustParse("44444444-5555-4666-8777-888888888888"),
+		eventTypeID: consultationID,
+		name:        "Галина",
+		email:       "galina@example.com",
+		start:       at(18, 10, 0),
+		end:         at(18, 11, 0),
+		duration:    api.BookingDurationN60,
+		createdAt:   at(17, 8, 0),
 	}
 	later := booking{
 		id:          uuid.MustParse("22222222-3333-4444-8555-666666666666"),
@@ -107,7 +118,12 @@ func TestListBookingsReturnsAllBookingsSortedByStartTime(t *testing.T) {
 		duration:    api.BookingDurationN60,
 		createdAt:   at(17, 10, 0),
 	}
-	srv := ownerBookingServer(t, []booking{later, earlier, past})
+	srv := httptest.NewServer(apiHandler(&server{
+		tokens:   map[string]struct{}{"owner-token": {}},
+		bookings: []booking{later, earlier, past, ongoing},
+		now:      func() time.Time { return testNowDate },
+	}))
+	t.Cleanup(srv.Close)
 
 	resp := getBookingsWithToken(t, srv.URL+"/api/bookings", "owner-token")
 
@@ -126,22 +142,30 @@ func TestListBookingsReturnsAllBookingsSortedByStartTime(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
 		t.Fatal(err)
 	}
-	want := []struct {
-		id, name, email, eventTypeID, startTime, createdAt string
-		duration                                           int
+	want := map[string]struct {
+		name, email, eventTypeID, startTime, createdAt string
+		duration                                       int
 	}{
-		{past.id.String(), "Анна", "anna@example.com", longID.String(), "2026-12-16T10:00:00+03:00", "2026-12-15T12:30:00+03:00", 60},
-		{earlier.id.String(), "Вера", "vera@example.com", consultationID.String(), "2026-12-18T10:00:00+03:00", "2026-12-17T10:00:00+03:00", 60},
-		{later.id.String(), "Борис", "boris@example.com", consultationID.String(), "2026-12-18T11:00:00+03:00", "2026-12-17T09:00:00+03:00", 60},
+		ongoing.id.String(): {"Галина", "galina@example.com", consultationID.String(), "2026-12-18T10:00:00+03:00", "2026-12-17T08:00:00+03:00", 60},
+		earlier.id.String(): {"Вера", "vera@example.com", consultationID.String(), "2026-12-18T10:00:00+03:00", "2026-12-17T10:00:00+03:00", 60},
+		later.id.String():   {"Борис", "boris@example.com", consultationID.String(), "2026-12-18T11:00:00+03:00", "2026-12-17T09:00:00+03:00", 60},
 	}
 	if len(list) != len(want) {
 		t.Fatalf("len = %d, want %d: %+v", len(list), len(want), list)
 	}
-	for i, w := range want {
-		got := list[i]
-		if got.ID != w.id || got.Name != w.name || got.Email != w.email || got.EventTypeID != w.eventTypeID ||
-			got.StartTime != w.startTime || got.Duration != w.duration || got.CreatedAt != w.createdAt {
-			t.Fatalf("item %d = %+v, want %+v", i, got, w)
+	prevStart := ""
+	for _, got := range list {
+		w, ok := want[got.ID]
+		if !ok {
+			t.Fatalf("unexpected booking = %+v", got)
 		}
+		if got.Name != w.name || got.Email != w.email || got.EventTypeID != w.eventTypeID ||
+			got.StartTime != w.startTime || got.Duration != w.duration || got.CreatedAt != w.createdAt {
+			t.Fatalf("booking %s = %+v, want %+v", got.ID, got, w)
+		}
+		if got.StartTime < prevStart {
+			t.Fatalf("not sorted by startTime: %s after %s", got.StartTime, prevStart)
+		}
+		prevStart = got.StartTime
 	}
 }

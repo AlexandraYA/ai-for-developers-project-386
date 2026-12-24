@@ -192,8 +192,12 @@ func (s *server) ListBookings(_ context.Context, req api.ListBookingsRequestObje
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := s.now()
 	list := make(api.ListBookings200JSONResponse, 0, len(s.bookings))
 	for _, b := range s.bookings {
+		if !b.end.After(now) {
+			continue
+		}
 		list = append(list, api.Booking{
 			Id:          b.id,
 			Name:        b.name,
